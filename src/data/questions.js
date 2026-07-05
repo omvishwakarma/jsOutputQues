@@ -6,6 +6,9 @@ export const CATEGORIES = {
   hoisting: { label: 'Hoisting & Scope', description: 'var/let/const, TDZ, scope chains' },
   this: { label: 'This Keyword', description: 'this binding, call/apply, arrow functions' },
   objects: { label: 'Objects & ES6+', description: 'Prototypes, spread, ??, optional chaining' },
+  react: { label: 'React', description: 'Hooks, rendering, JSX, lifecycle & batching' },
+  arrays: { label: 'Arrays & Methods', description: 'map, filter, reduce, sort, iteration' },
+  browser: { label: 'Browser & DOM', description: 'Events, storage, Web APIs, rendering' },
 };
 
 export const questions = [
@@ -1063,6 +1066,1397 @@ console.log(a, b);`,
     answer: 1,
     explanation:
       'JSON.parse converts a JSON string into a JavaScript value. \'{"a":1}\' parses to a plain object. typeof that object is "object". JSON.parse never returns a string.',
+  },
+
+  // React
+  {
+    id: 120,
+    category: 'react',
+    concept: 'JSX compilation',
+    code: `const element = <h1 className="title">Hello</h1>;
+// What does JSX compile to?`,
+    options: [
+      'React.createElement("h1", { className: "title" }, "Hello")',
+      'document.createElement("h1")',
+      '"<h1 class=\\"title\\">Hello</h1>"',
+      'new HTMLElement("h1")',
+    ],
+    answer: 0,
+    explanation:
+      'JSX is syntactic sugar for React.createElement(type, props, children). Babel transforms <h1 className="title">Hello</h1> into a createElement call. JSX does not create real DOM nodes directly.',
+  },
+  {
+    id: 121,
+    category: 'react',
+    concept: 'useState initial render',
+    code: `function Counter() {
+  const [count, setCount] = useState(0);
+  console.log(count);
+  return <div>{count}</div>;
+}
+// First render — what is logged?`,
+    options: ['0', '1', 'undefined', 'null'],
+    answer: 0,
+    explanation:
+      'useState(0) initializes count to 0 on the first render. console.log runs during render with the current state value. On mount, count is 0 before any setCount call.',
+  },
+  {
+    id: 122,
+    category: 'react',
+    concept: 'State updates are asynchronous',
+    code: `function App() {
+  const [count, setCount] = useState(0);
+  const handleClick = () => {
+    setCount(1);
+    console.log(count);
+  };
+}
+// User clicks once (count was 0). What logs?`,
+    options: ['0', '1', 'undefined', '2'],
+    answer: 0,
+    explanation:
+      'setCount schedules a re-render — it does not update count immediately. console.log(count) still reads the value from the current render closure, which is 0. The UI updates to 1 only after the next render.',
+  },
+  {
+    id: 123,
+    category: 'react',
+    concept: 'Duplicate setState with same value',
+    code: `function App() {
+  const [count, setCount] = useState(0);
+  const handleClick = () => {
+    setCount(count + 1);
+    setCount(count + 1);
+  };
+}
+// One click starting from 0. Final count?`,
+    options: ['0', '1', '2', '3'],
+    answer: 1,
+    explanation:
+      'Both setCount(count + 1) use count = 0 from the same render. React batches them into one update: 0 + 1 = 1, not 1 + 1 = 2. Functional form setCount(c => c + 1) twice would give 2.',
+  },
+  {
+    id: 124,
+    category: 'react',
+    concept: 'Functional state updates',
+    code: `function App() {
+  const [count, setCount] = useState(0);
+  const handleClick = () => {
+    setCount(c => c + 1);
+    setCount(c => c + 1);
+  };
+}
+// One click starting from 0. Final count?`,
+    options: ['0', '1', '2', '3'],
+    answer: 2,
+    explanation:
+      'Functional updates receive the latest pending state. First: 0 → 1. Second: 1 → 2. React queues both updaters and applies them sequentially. Result is 2 — the correct pattern when updating based on previous state.',
+  },
+  {
+    id: 125,
+    category: 'react',
+    concept: 'useEffect with empty deps (mount)',
+    code: `useEffect(() => {
+  console.log("effect runs");
+}, []);
+// When does this log?`,
+    options: [
+      'After every render',
+      'Only after the first paint (mount)',
+      'Before the component renders',
+      'Never — empty array is invalid',
+    ],
+    answer: 1,
+    explanation:
+      'An empty dependency array [] means the effect runs once after the initial render is committed to the DOM. It does not run on re-renders. useEffect always runs after paint, never before render.',
+  },
+  {
+    id: 126,
+    category: 'react',
+    concept: 'useEffect cleanup order',
+    code: `useEffect(() => {
+  console.log("setup");
+  return () => console.log("cleanup");
+}, [dep]);
+// dep changes from A to B. What logs?`,
+    options: [
+      'setup only',
+      'cleanup then setup',
+      'setup then cleanup',
+      'cleanup only',
+    ],
+    answer: 1,
+    explanation:
+      'When a dependency changes, React runs the previous effect\'s cleanup first, then the new setup. Order: cleanup (for old dep) → setup (for new dep). On unmount, only cleanup runs.',
+  },
+  {
+    id: 127,
+    category: 'react',
+    concept: 'useEffect without dependency array',
+    code: `useEffect(() => {
+  console.log("ran");
+});
+// How often does this run?`,
+    options: [
+      'Once on mount only',
+      'After every render',
+      'Never',
+      'Only when props change',
+    ],
+    answer: 1,
+    explanation:
+      'Omitting the dependency array means the effect runs after every render — mount and every update. [] runs once; [dep] runs when dep changes. No array = run every time.',
+  },
+  {
+    id: 128,
+    category: 'react',
+    concept: 'Parent-child render order',
+    code: `function Parent() {
+  console.log("Parent");
+  return <Child />;
+}
+function Child() {
+  console.log("Child");
+  return <div />;
+}
+// First render order?`,
+    options: ['Child then Parent', 'Parent then Child', 'Child only', 'Parent only'],
+    answer: 1,
+    explanation:
+      'React renders top-down. Parent runs first and returns JSX containing Child. React then renders Child. Console order: "Parent" then "Child". Parents always render before their children.',
+  },
+  {
+    id: 129,
+    category: 'react',
+    concept: 'Props are read-only',
+    code: `function Greeting({ name }) {
+  name = "Changed";
+  return <h1>{name}</h1>;
+}
+// What does React recommend?`,
+    options: [
+      'This is fine — props are mutable',
+      'Never mutate props — treat them as immutable',
+      'Props auto-update when mutated',
+      'Only class components can mutate props',
+    ],
+    answer: 1,
+    explanation:
+      'Props flow one way: parent to child. Mutating props breaks React\'s data model and can cause unpredictable renders. Always treat props as read-only and use state for local changes.',
+  },
+  {
+    id: 130,
+    category: 'react',
+    concept: 'List keys purpose',
+    code: `{items.map((item) => (
+  <li key={item.id}>{item.name}</li>
+))}
+// Why is key={item.id} important?`,
+    options: [
+      'Keys style list items in CSS',
+      'Keys help React identify which items changed, were added, or removed',
+      'Keys are required only for class components',
+      'Keys prevent re-renders entirely',
+    ],
+    answer: 1,
+    explanation:
+      'Keys give list items a stable identity across re-renders. React uses them during reconciliation to match old and new elements efficiently. Using index as key on reorderable lists causes bugs.',
+  },
+  {
+    id: 131,
+    category: 'react',
+    concept: 'useRef does not re-render',
+    code: `function App() {
+  const countRef = useRef(0);
+  const handleClick = () => {
+    countRef.current += 1;
+    console.log(countRef.current);
+  };
+}
+// Three clicks. How many re-renders?`,
+    options: ['0', '1', '2', '3'],
+    answer: 0,
+    explanation:
+      'Updating ref.current does not trigger a re-render. useRef returns a mutable box that persists across renders without causing updates. Use refs for DOM access or values that should not affect the UI.',
+  },
+  {
+    id: 132,
+    category: 'react',
+    concept: 'Conditional rendering with &&',
+    code: `{count && <span>{count}</span>}
+// count = 0. What renders?`,
+    options: ['Nothing (null)', '0', '<span>0</span>', 'undefined'],
+    answer: 1,
+    explanation:
+      'In JSX, {0 && <Component />} evaluates to 0 because && returns the first falsy operand. React renders 0 on screen. Use count > 0 && or a ternary to avoid showing 0.',
+  },
+  {
+    id: 133,
+    category: 'react',
+    concept: 'React 18 automatic batching',
+    code: `function App() {
+  const [a, setA] = useState(0);
+  const [b, setB] = useState(0);
+  const handleClick = () => {
+    setA(1);
+    setB(1);
+  };
+}
+// One click. How many re-renders?`,
+    options: ['0', '1', '2', '3'],
+    answer: 1,
+    explanation:
+      'React 18 batches multiple setState calls inside event handlers, promises, and timeouts into a single re-render. setA and setB together cause one render, not two. This improves performance.',
+  },
+  {
+    id: 134,
+    category: 'react',
+    concept: 'Stale closure in useEffect',
+    code: `function App() {
+  const [count, setCount] = useState(0);
+  useEffect(() => {
+    const id = setInterval(() => {
+      console.log(count);
+    }, 1000);
+  }, []);
+}
+// After count becomes 5, what does interval log?`,
+    options: ['Always 0', 'Always 5', '0 then 5', 'undefined'],
+    answer: 0,
+    explanation:
+      'Empty deps [] captures count = 0 from the first render forever — a stale closure. The interval always logs 0. Fix: add count to deps, use functional setCount, or use a ref for the latest value.',
+  },
+  {
+    id: 135,
+    category: 'react',
+    concept: 'Children prop',
+    code: `function Card({ children }) {
+  return <div className="card">{children}</div>;
+}
+<Card><p>Hello</p></Card>
+// What is children?`,
+    options: [
+      'A string "Hello"',
+      'The <p>Hello</p> React element passed between tags',
+      'undefined',
+      'An array of all props',
+    ],
+    answer: 1,
+    explanation:
+      'Content between opening and closing component tags is passed as the children prop. Here children is the React element <p>Hello</p>. children enables composition — wrapping content in reusable containers.',
+  },
+  {
+    id: 136,
+    category: 'react',
+    concept: 'Controlled vs uncontrolled input',
+    code: `// Controlled:
+<input value={text} onChange={e => setText(e.target.value)} />
+// Uncontrolled:
+<input defaultValue="hi" ref={inputRef} />
+// Who owns the input value in controlled?`,
+    options: [
+      'The DOM',
+      'React state',
+      'The ref',
+      'Neither — browser only',
+    ],
+    answer: 1,
+    explanation:
+      'In a controlled component, React state is the single source of truth — value={text} drives what appears in the input. In uncontrolled, the DOM holds the value and you read it via ref when needed.',
+  },
+  {
+    id: 137,
+    category: 'react',
+    concept: 'Fragment syntax',
+    code: `function List() {
+  return (
+    <>
+      <li>One</li>
+      <li>Two</li>
+    </>
+  );
+}
+// What does <>...</> compile to?`,
+    options: [
+      'A <div> wrapper',
+      'React.Fragment — no extra DOM node',
+      'An array of elements only',
+      'Invalid JSX',
+    ],
+    answer: 1,
+    explanation:
+      'Short syntax <>...</> is React.Fragment. It groups children without adding an extra DOM element. Useful when you need multiple siblings but cannot wrap in div (e.g. table rows, lists).',
+  },
+  {
+    id: 138,
+    category: 'react',
+    concept: 'Strict Mode double invoke (dev)',
+    code: `// React.StrictMode in development
+useEffect(() => {
+  console.log("mounted");
+  return () => console.log("unmounted");
+}, []);
+// In dev with StrictMode, what happens on mount?`,
+    options: [
+      'Logs "mounted" once',
+      'Logs "mounted", "unmounted", "mounted"',
+      'Logs nothing',
+      'Throws an error',
+    ],
+    answer: 1,
+    explanation:
+      'In development, StrictMode intentionally double-invokes effects to surface side-effect bugs. Mount → unmount → remount simulates cleanup. Production runs effects once. This catches missing cleanup logic.',
+  },
+  {
+    id: 139,
+    category: 'react',
+    concept: 'Lifting state up',
+    code: `// Sibling A and B both need shared count.
+// Best pattern?`,
+    options: [
+      'Duplicate useState in both siblings',
+      'Store count in parent, pass via props',
+      'Use global variable',
+      'Mutate props between siblings',
+    ],
+    answer: 1,
+    explanation:
+      'When siblings need the same data, lift state to their closest common parent. Parent holds state and passes count + setCount as props. One source of truth — the core React pattern for shared state.',
+  },
+  {
+    id: 140,
+    category: 'react',
+    concept: 'useMemo purpose',
+    code: `const expensive = useMemo(
+  () => computeHeavy(a, b),
+  [a, b]
+);
+// When does computeHeavy re-run?`,
+    options: [
+      'Every render',
+      'Only when a or b changes',
+      'Only on mount',
+      'Never — memoized forever',
+    ],
+    answer: 1,
+    explanation:
+      'useMemo caches a computed value and recomputes only when dependencies [a, b] change. Skips expensive work on unrelated re-renders. Do not overuse — measure first; use for genuinely costly calculations.',
+  },
+  {
+    id: 141,
+    category: 'react',
+    concept: 'useCallback purpose',
+    code: `const handleClick = useCallback(() => {
+  doSomething(id);
+}, [id]);
+// What does useCallback return?`,
+    options: [
+      'A new function every render',
+      'The same function reference while id is unchanged',
+      'A memoized return value',
+      'undefined until id changes',
+    ],
+    answer: 1,
+    explanation:
+      'useCallback memoizes the function itself, not its result. Same reference is returned while [id] is unchanged. Useful when passing callbacks to memoized children (React.memo) to prevent unnecessary re-renders.',
+  },
+  {
+    id: 142,
+    category: 'react',
+    concept: 'React.memo behavior',
+    code: `const Child = React.memo(function Child({ name }) {
+  console.log("Child render");
+  return <span>{name}</span>;
+});
+// Parent re-renders but name prop unchanged.`,
+    options: [
+      'Child re-renders always',
+      'Child skips re-render if props are shallow-equal',
+      'Child unmounts and remounts',
+      'Child throws error',
+    ],
+    answer: 1,
+    explanation:
+      'React.memo wraps a component and skips re-rendering if props are shallowly equal to the previous render. Parent can re-render without forcing Child to re-render when name has not changed.',
+  },
+  {
+    id: 143,
+    category: 'react',
+    concept: 'Virtual DOM reconciliation',
+    code: `// Old: <ul><li key="a">A</li><li key="b">B</li></ul>
+// New: <ul><li key="b">B</li><li key="a">A</li></ul>
+// What does React do?`,
+    options: [
+      'Destroy and recreate all <li> elements',
+      'Reorder existing DOM nodes using keys',
+      'Ignore the change',
+      'Only update text content',
+    ],
+    answer: 1,
+    explanation:
+      'React diffs the virtual DOM trees using keys. Matching keys (a, b) are reused and reordered in the DOM — not destroyed. Without stable keys, React may recreate elements and lose internal state.',
+  },
+  {
+    id: 144,
+    category: 'react',
+    concept: 'Event handler binding',
+    code: `function Button() {
+  const handleClick = () => console.log("clicked");
+  return <button onClick={handleClick}>Go</button>;
+}
+// How is onClick attached in React?`,
+    options: [
+      'Inline HTML onclick attribute string',
+      'Synthetic event listener on the root (delegation)',
+      'Direct DOM addEventListener per element only',
+      'Events do not bubble in React',
+    ],
+    answer: 1,
+    explanation:
+      'React 17+ attaches listeners to the root container, not document. Events bubble to root where React\'s SyntheticEvent system dispatches them. One listener per event type — efficient delegation pattern.',
+  },
+  {
+    id: 145,
+    category: 'react',
+    concept: 'useContext',
+    code: `const ThemeContext = createContext("light");
+function Child() {
+  const theme = useContext(ThemeContext);
+  return <p>{theme}</p>;
+}
+// ThemeContext.Provider value="dark"
+// What does Child render?`,
+    options: ['"light"', '"dark"', 'undefined', 'null'],
+    answer: 1,
+    explanation:
+      'useContext reads the nearest Provider value above in the tree. Provider value="dark" overrides the default "light". Child renders "dark" without prop drilling — ideal for theme, auth, locale.',
+  },
+  {
+    id: 146,
+    category: 'react',
+    concept: 'useReducer',
+    code: `function reducer(state, action) {
+  switch (action.type) {
+    case "inc": return state + 1;
+    default: return state;
+  }
+}
+const [count, dispatch] = useReducer(reducer, 0);
+dispatch({ type: "inc" });
+// count becomes?`,
+    options: ['0', '1', 'undefined', 'throws error'],
+    answer: 1,
+    explanation:
+      'useReducer manages state via a reducer function (state, action) => newState. dispatch({ type: "inc" }) calls reducer(0, action) which returns 1. Prefer useReducer for complex state logic or multiple sub-values.',
+  },
+  {
+    id: 147,
+    category: 'react',
+    concept: 'useTransition (React 18+)',
+    code: `const [isPending, startTransition] = useTransition();
+startTransition(() => {
+  setFilter(heavyValue);
+});
+// What is isPending during update?`,
+    options: [
+      'true while the transition update is pending',
+      'always false',
+      'true forever',
+      'undefined',
+    ],
+    answer: 0,
+    explanation:
+      'useTransition marks state updates as non-urgent. isPending is true while React is processing the transition. UI stays responsive — urgent updates (typing) are not blocked by heavy re-renders.',
+  },
+  {
+    id: 148,
+    category: 'react',
+    concept: 'useDeferredValue',
+    code: `const [query, setQuery] = useState("");
+const deferredQuery = useDeferredValue(query);
+// User types fast. deferredQuery?`,
+    options: [
+      'Always equals query instantly',
+      'Lags behind query — shows stale value during urgent updates',
+      'Is always empty',
+      'Throws error',
+    ],
+    answer: 1,
+    explanation:
+      'useDeferredValue defers updating a value until urgent renders finish. While typing fast, deferredQuery trails behind query. Useful for expensive list filtering without blocking the input.',
+  },
+  {
+    id: 149,
+    category: 'react',
+    concept: 'useLayoutEffect vs useEffect',
+    code: `// When to use useLayoutEffect?`,
+    options: [
+      'For all side effects — it is faster',
+      'When you need to measure/mutate DOM before browser paint',
+      'Only in class components',
+      'Never — it is deprecated',
+    ],
+    answer: 1,
+    explanation:
+      'useLayoutEffect fires synchronously after DOM updates but before paint. Use for DOM measurements or layout changes that must happen before the user sees the screen. useEffect runs after paint — default for most effects.',
+  },
+  {
+    id: 150,
+    category: 'react',
+    concept: 'Error Boundaries',
+    code: `class ErrorBoundary extends React.Component {
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+  render() {
+    return this.state.hasError
+      ? <h1>Something went wrong</h1>
+      : this.props.children;
+  }
+}
+// What do Error Boundaries catch?`,
+    options: [
+      'Errors in event handlers',
+      'Errors during rendering in child components',
+      'Errors in async code',
+      'All JavaScript errors globally',
+    ],
+    answer: 1,
+    explanation:
+      'Error Boundaries catch render errors, lifecycle errors, and constructor errors in children. They do NOT catch errors in event handlers, async code, or the boundary itself. Use for graceful fallback UI.',
+  },
+  {
+    id: 151,
+    category: 'react',
+    concept: 'React Portals',
+    code: `ReactDOM.createPortal(
+  <Modal />,
+  document.getElementById("modal-root")
+);
+// Where does Modal render in the DOM?`,
+    options: [
+      'Inside the parent component DOM node',
+      'Inside #modal-root, outside parent hierarchy',
+      'Only in virtual DOM, not real DOM',
+      'At document.body always',
+    ],
+    answer: 1,
+    explanation:
+      'Portals render children into a different DOM node while keeping the same React tree (context, events still bubble in React tree). Modal appears in #modal-root — perfect for modals, tooltips, overlays.',
+  },
+  {
+    id: 152,
+    category: 'react',
+    concept: 'Rules of Hooks',
+    code: `// Which violates Rules of Hooks?`,
+    options: [
+      'useState at top level of function component',
+      'useState inside an if block conditionally',
+      'useEffect with dependency array',
+      'Custom hook calling useState',
+    ],
+    answer: 1,
+    explanation:
+      'Hooks must be called at the top level — never inside conditions, loops, or nested functions. React relies on call order to match state to hooks. Conditional useState breaks this and causes bugs.',
+  },
+  {
+    id: 153,
+    category: 'react',
+    concept: 'Custom hooks',
+    code: `function useCounter(initial = 0) {
+  const [count, setCount] = useState(initial);
+  const inc = () => setCount(c => c + 1);
+  return { count, inc };
+}
+// Custom hooks must start with?`,
+    options: ['"get"', '"use"', '"hook"', 'Any name'],
+    answer: 1,
+    explanation:
+      'Custom hooks must start with "use" so React\'s linter enforces Rules of Hooks. They extract reusable stateful logic — not a new feature, just a convention for sharing hook-based logic between components.',
+  },
+  {
+    id: 154,
+    category: 'react',
+    concept: 'React.lazy + Suspense',
+    code: `const LazyPage = React.lazy(() => import("./Page"));
+<Suspense fallback={<Spinner />}>
+  <LazyPage />
+</Suspense>
+// While Page loads, what shows?`,
+    options: ['Nothing', '<Spinner />', 'Error', 'Blank white screen always'],
+    answer: 1,
+    explanation:
+      'React.lazy code-splits a component — loads only when rendered. Suspense shows fallback while the import Promise resolves. After load, LazyPage renders. Core pattern for route-based code splitting.',
+  },
+  {
+    id: 155,
+    category: 'react',
+    concept: 'useId hook',
+    code: `const id = useId();
+return <label htmlFor={id}>Name</label>;
+// Why use useId instead of Math.random()?`,
+    options: [
+      'useId is faster',
+      'useId generates stable, unique IDs across server and client (SSR-safe)',
+      'Math.random is not allowed in React',
+      'useId auto-fills the input',
+    ],
+    answer: 1,
+    explanation:
+      'useId generates unique IDs stable across server and client renders — avoiding hydration mismatches. Math.random() differs between server/client causing SSR bugs. Use for accessibility id/htmlFor pairs.',
+  },
+  {
+    id: 156,
+    category: 'react',
+    concept: 'Prop drilling problem',
+    code: `// Grandparent → Parent → Child all need user.
+// Passing user through every level is called?`,
+    options: ['Lifting state up', 'Prop drilling', 'Composition', 'Portaling'],
+    answer: 1,
+    explanation:
+      'Prop drilling is passing props through many intermediate layers that do not use them. Fix with Context, composition (children), or state management (Zustand, Redux). Common senior-level architecture question.',
+  },
+  {
+    id: 157,
+    category: 'react',
+    concept: 'key={index} anti-pattern',
+    code: `{items.map((item, index) => (
+  <Row key={index} data={item} />
+))}
+// List is reordered. Problem with key={index}?`,
+    options: [
+      'No problem — index is always fine',
+      'React reuses wrong component instances — state bugs on reorder',
+      'Index keys crash React',
+      'Index keys prevent rendering',
+    ],
+    answer: 1,
+    explanation:
+      'Index keys change when list order changes. React matches by key and reuses wrong DOM/state — input values stick to wrong rows. Always use stable unique IDs (item.id) for dynamic lists.',
+  },
+  {
+    id: 158,
+    category: 'react',
+    concept: 'useOptimistic (React 19)',
+    code: `const [optimistic, addOptimistic] = useOptimistic(
+  messages,
+  (state, newMsg) => [...state, newMsg]
+);
+// Purpose of useOptimistic?`,
+    options: [
+      'Replace useState entirely',
+      'Show optimistic UI immediately while async action completes',
+      'Prevent all re-renders',
+      'Cache API responses',
+    ],
+    answer: 1,
+    explanation:
+      'useOptimistic shows immediate UI feedback before the server confirms. User sees the message instantly; React reverts if the async action fails. Core React 19 pattern for snappy UX in forms and mutations.',
+  },
+  {
+    id: 159,
+    category: 'react',
+    concept: 'useActionState (React 19)',
+    code: `const [state, formAction, isPending] = useActionState(
+  async (prev, formData) => { /* submit */ },
+  initialState
+);
+// What is useActionState for?`,
+    options: [
+      'Local component state only',
+      'Managing form submission state tied to a Server Action',
+      'Replacing useReducer',
+      'CSS animations',
+    ],
+    answer: 1,
+    explanation:
+      'useActionState (formerly useFormState) manages state across form submissions with async actions. Returns [state, action, isPending]. React 19 first-class pattern for forms with server mutations.',
+  },
+  {
+    id: 160,
+    category: 'react',
+    concept: 'use() hook (React 19)',
+    code: `function User({ userPromise }) {
+  const user = use(userPromise);
+  return <p>{user.name}</p>;
+}
+// How is use() different from useEffect?`,
+    options: [
+      'use() runs in useEffect only',
+      'use() reads a Promise/Context during render — suspends until resolved',
+      'use() is synchronous always',
+      'use() replaces useState',
+    ],
+    answer: 1,
+    explanation:
+      'The use() hook reads promises and context during render. If the promise is pending, the component suspends (needs Suspense boundary). Unlike useEffect, it integrates async data directly into render flow — React 19 primitive.',
+  },
+  {
+    id: 161,
+    category: 'react',
+    concept: 'Server Components (RSC)',
+    code: `// "use client" vs default Server Component
+// Server Component can?`,
+    options: [
+      'Use useState and useEffect',
+      'Fetch data on server, send HTML — no JS bundle for that component',
+      'Attach event listeners directly',
+      'Access window and document',
+    ],
+    answer: 1,
+    explanation:
+      'Server Components render on the server only — zero client JS. They can async fetch directly. "use client" marks components needing hooks, events, browser APIs. Trending 2025-2026 architecture interview topic.',
+  },
+  {
+    id: 162,
+    category: 'react',
+    concept: 'TanStack Query vs useEffect fetch',
+    code: `// Fetching list data in 2026. Best practice?`,
+    options: [
+      'useEffect + fetch + useState always',
+      'TanStack Query (or similar) for caching, dedup, loading/error states',
+      'Global variable',
+      'document.cookie',
+    ],
+    answer: 1,
+    explanation:
+      'useEffect for data fetching is now considered an anti-pattern. TanStack Query handles caching, background refetch, deduplication, and loading/error states. Interviewers expect you to know when NOT to use useEffect.',
+  },
+  {
+    id: 163,
+    category: 'react',
+    concept: 'forwardRef',
+    code: `const Input = forwardRef((props, ref) => (
+  <input ref={ref} {...props} />
+));
+// Why forwardRef?`,
+    options: [
+      'To pass refs through wrapper components to DOM nodes',
+      'To forward all props automatically',
+      'To create two refs',
+      'Deprecated in React 19',
+    ],
+    answer: 0,
+    explanation:
+      'forwardRef lets a parent pass a ref to a child\'s inner DOM element through a wrapper component. React 19 allows ref as a regular prop, but forwardRef remains common in existing codebases.',
+  },
+  {
+    id: 164,
+    category: 'react',
+    concept: 'React Compiler (2025+)',
+    code: `// React Compiler (Forget) automatically?`,
+    options: [
+      'Replaces useState',
+      'Auto-memoizes components — reduces need for manual useMemo/useCallback',
+      'Compiles JSX to HTML only',
+      'Removes hooks',
+    ],
+    answer: 1,
+    explanation:
+      'The React Compiler analyzes components and auto-inserts memoization. Manual useMemo/useCallback become less necessary. Senior interviews now ask when the compiler helps vs when manual profiling is still needed.',
+  },
+  {
+    id: 165,
+    category: 'react',
+    concept: 'dangerouslySetInnerHTML',
+    code: `<div dangerouslySetInnerHTML={{ __html: userInput }} />
+// Main security risk?`,
+    options: [
+      'Slow rendering',
+      'XSS — malicious scripts in userInput execute in the browser',
+      'Breaks virtual DOM',
+      'Prevents CSS',
+    ],
+    answer: 1,
+    explanation:
+      'dangerouslySetInnerHTML injects raw HTML. Unsanitized user input can contain <script> tags — XSS attack. Always sanitize with DOMPurify or avoid entirely. The name is intentional warning.',
+  },
+  {
+    id: 166,
+    category: 'react',
+    concept: 'Synthetic events',
+    code: `function App() {
+  const handleClick = (e) => {
+    e.preventDefault();
+    console.log(e.type);
+  };
+  return <a href="/" onClick={handleClick}>Link</a>;
+}
+// e is a?`,
+    options: [
+      'Native DOM Event',
+      'React SyntheticEvent (wrapper around native event)',
+      'String',
+      'undefined',
+    ],
+    answer: 1,
+    explanation:
+      'React wraps native events in SyntheticEvent for cross-browser consistency and pooling (legacy). e.preventDefault() works like native. React 17+ attaches at root — events still bubble through React tree.',
+  },
+  {
+    id: 167,
+    category: 'react',
+    concept: 'Component composition',
+    code: `function Card({ children, footer }) {
+  return (
+    <div>
+      <div className="body">{children}</div>
+      {footer}
+    </div>
+  );
+}
+// Pattern advantage over props like title, body, footer?`,
+    options: [
+      'Faster rendering',
+      'Flexible slots — pass any JSX without prop explosion',
+      'Required for hooks',
+      'Only works in class components',
+    ],
+    answer: 1,
+    explanation:
+      'Composition via children and named slots (footer) avoids prop drilling dozens of config props. Caller controls layout and content. Preferred over inheritance — "favor composition over configuration."',
+  },
+  {
+    id: 168,
+    category: 'react',
+    concept: 'Infinite useEffect loop',
+    code: `useEffect(() => {
+  setCount(count + 1);
+}, [count]);
+// What happens?`,
+    options: [
+      'Runs once',
+      'Infinite loop — effect updates count, retriggers effect',
+      'Never runs',
+      'Throws immediately',
+    ],
+    answer: 1,
+    explanation:
+      'Effect depends on count and updates count inside — each update retriggers the effect forever. Classic interview trap. Fix: remove count from deps, use functional update, or restructure logic.',
+  },
+
+  // Arrays & Methods
+  {
+    id: 200,
+    category: 'arrays',
+    concept: 'Array.map return',
+    code: `const nums = [1, 2, 3];
+const doubled = nums.map(n => n * 2);
+console.log(doubled);`,
+    options: ['[1, 2, 3]', '[2, 4, 6]', '[1, 4, 9]', '6'],
+    answer: 1,
+    explanation:
+      'map creates a new array by applying the callback to each element. 1*2=2, 2*2=4, 3*2=6. Original array is unchanged. map always returns an array of the same length.',
+  },
+  {
+    id: 201,
+    category: 'arrays',
+    concept: 'Array.filter',
+    code: `const nums = [1, 2, 3, 4, 5];
+console.log(nums.filter(n => n % 2 === 0));`,
+    options: ['[1, 3, 5]', '[2, 4]', '[1, 2, 3, 4, 5]', '[]'],
+    answer: 1,
+    explanation:
+      'filter keeps elements where the callback returns true. 2 and 4 are even (n % 2 === 0). Returns new array [2, 4]. Does not mutate the original.',
+  },
+  {
+    id: 202,
+    category: 'arrays',
+    concept: 'Array.reduce',
+    code: `const nums = [1, 2, 3, 4];
+const sum = nums.reduce((acc, n) => acc + n, 0);
+console.log(sum);`,
+    options: ['4', '10', '[1,2,3,4]', 'undefined'],
+    answer: 1,
+    explanation:
+      'reduce accumulates a single value. acc starts at 0 (initial). 0+1=1, 1+2=3, 3+3=6, 6+4=10. Most versatile array method — sum, group, flatten, compose.',
+  },
+  {
+    id: 203,
+    category: 'arrays',
+    concept: 'Array.sort mutates',
+    code: `const arr = [3, 1, 2];
+arr.sort();
+console.log(arr);`,
+    options: ['[3, 1, 2]', '[1, 2, 3]', '[1, 3, 2]', 'undefined'],
+    answer: 1,
+    explanation:
+      'sort() sorts IN PLACE and returns the same array reference. Default sort converts to strings: [1, 2, 3]. For numbers use (a, b) => a - b. Interview trap: sort mutates original.',
+  },
+  {
+    id: 204,
+    category: 'arrays',
+    concept: 'sort without compare (strings)',
+    code: `console.log([10, 2, 1].sort());`,
+    options: ['[1, 2, 10]', '[1, 10, 2]', '[10, 2, 1]', '[2, 1, 10]'],
+    answer: 1,
+    explanation:
+      'Default sort compares as strings. "1" < "10" < "2" lexicographically. Result [1, 10, 2] — not numeric order. Always pass (a, b) => a - b for numbers.',
+  },
+  {
+    id: 205,
+    category: 'arrays',
+    concept: 'find vs filter',
+    code: `const users = [{ id: 1 }, { id: 2 }];
+const result = users.find(u => u.id === 2);
+console.log(result);`,
+    options: ['[{ id: 2 }]', '{ id: 2 }', '2', 'undefined'],
+    answer: 1,
+    explanation:
+      'find returns the first matching element (or undefined). filter returns an array of all matches. Here find returns the object { id: 2 } directly — not wrapped in an array.',
+  },
+  {
+    id: 206,
+    category: 'arrays',
+    concept: 'Array.flat',
+    code: `console.log([1, [2, [3]]].flat(2));`,
+    options: ['[1, 2, 3]', '[1, 2, [3]]', '[1, [2, 3]]', '6'],
+    answer: 0,
+    explanation:
+      'flat(depth) flattens nested arrays. flat(2) flattens two levels: [2, [3]] becomes [2, 3]. Result [1, 2, 3]. Default flat() depth is 1.',
+  },
+  {
+    id: 207,
+    category: 'arrays',
+    concept: 'Array.splice return',
+    code: `const arr = [1, 2, 3, 4];
+const removed = arr.splice(1, 2);
+console.log(removed, arr);`,
+    options: [
+      '[2, 3] and [1, 4]',
+      '[1, 4] and [2, 3]',
+      '[2, 3] and [1, 2, 3, 4]',
+      'undefined',
+    ],
+    answer: 0,
+    explanation:
+      'splice(start, deleteCount) mutates the array and returns removed elements. Removes 2 elements at index 1: [2, 3]. Remaining arr is [1, 4]. Unlike slice, splice mutates.',
+  },
+  {
+    id: 208,
+    category: 'arrays',
+    concept: 'includes vs indexOf',
+    code: `console.log([1, 2, NaN].includes(NaN));
+console.log([1, 2, NaN].indexOf(NaN));`,
+    options: [
+      'true and -1',
+      'false and -1',
+      'true and 2',
+      'false and 2',
+    ],
+    answer: 0,
+    explanation:
+      'includes uses SameValueZero equality — finds NaN correctly (true). indexOf uses strict === — NaN !== NaN so returns -1. Prefer includes for existence checks.',
+  },
+  {
+    id: 209,
+    category: 'arrays',
+    concept: 'every vs some',
+    code: `const nums = [2, 4, 6];
+console.log(nums.every(n => n % 2 === 0));
+console.log(nums.some(n => n > 5));`,
+    options: [
+      'true and true',
+      'true and false',
+      'false and true',
+      'false and false',
+    ],
+    answer: 0,
+    explanation:
+      'every returns true if ALL elements pass the test — all even, so true. some returns true if ANY element passes — 6 > 5, so true. Short-circuit on first failure/success.',
+  },
+  {
+    id: 210,
+    category: 'arrays',
+    concept: 'spread copy (shallow)',
+    code: `const a = [1, [2]];
+const b = [...a];
+b[0] = 99;
+b[1][0] = 99;
+console.log(a[0], a[1][0]);`,
+    options: ['99 and 99', '1 and 99', '1 and 2', '99 and 2'],
+    answer: 1,
+    explanation:
+      'Spread creates a shallow copy. Top-level b[0] = 99 does not affect a[0] (still 1). Nested array [2] is shared by reference — b[1][0] = 99 mutates a[1][0] too.',
+  },
+  {
+    id: 211,
+    category: 'arrays',
+    concept: 'Array.from',
+    code: `console.log(Array.from("abc"));`,
+    options: ['"abc"', '["abc"]', '["a", "b", "c"]', '{ a: 0, b: 1, c: 2 }'],
+    answer: 2,
+    explanation:
+      'Array.from converts array-like or iterable to a real array. Strings are iterable — each character becomes an element. Result ["a", "b", "c"]. Also useful for NodeLists.',
+  },
+  {
+    id: 212,
+    category: 'arrays',
+    concept: 'chaining map + filter + reduce',
+    code: `const result = [1, 2, 3, 4]
+  .filter(n => n % 2 === 0)
+  .map(n => n * 10)
+  .reduce((a, b) => a + b, 0);
+console.log(result);`,
+    options: ['10', '20', '60', '100'],
+    answer: 2,
+    explanation:
+      'filter: [2, 4]. map: [20, 40]. reduce sum: 60. Method chaining is left-to-right. Very common interview pattern for data transformation pipelines.',
+  },
+
+  // Browser & DOM
+  {
+    id: 220,
+    category: 'browser',
+    concept: 'localStorage vs sessionStorage',
+    code: `// Data in sessionStorage after tab closes?`,
+    options: [
+      'Persists forever',
+      'Cleared when the tab/window closes',
+      'Synced across all tabs',
+      'Stored on server',
+    ],
+    answer: 1,
+    explanation:
+      'sessionStorage is per-tab and cleared when the tab closes. localStorage persists until explicitly cleared. Neither is sent to the server automatically — unlike cookies.',
+  },
+  {
+    id: 221,
+    category: 'browser',
+    concept: 'Event bubbling',
+    code: `// Click on <button> inside <div>.
+// Both have click listeners.
+// Default event phase order?`,
+    options: [
+      'div fires first (capturing)',
+      'button fires first, then div (bubbling)',
+      'Only button fires',
+      'Random order',
+    ],
+    answer: 1,
+    explanation:
+      'Default listeners run in bubbling phase: innermost target first (button), then ancestors (div). Capturing phase runs top-down if third arg true. Most handlers use bubbling.',
+  },
+  {
+    id: 222,
+    category: 'browser',
+    concept: 'event.target vs currentTarget',
+    code: `div.addEventListener("click", (e) => {
+  console.log(e.target, e.currentTarget);
+});
+// User clicks <button> inside <div>`,
+    options: [
+      'Both are the div',
+      'target is button, currentTarget is div',
+      'target is div, currentTarget is button',
+      'Both are the button',
+    ],
+    answer: 1,
+    explanation:
+      'target is the element that triggered the event (button). currentTarget is the element the listener is attached to (div). Critical distinction for event delegation patterns.',
+  },
+  {
+    id: 223,
+    category: 'browser',
+    concept: 'stopPropagation',
+    code: `button.addEventListener("click", (e) => {
+  e.stopPropagation();
+});
+// Click button. Parent div listener?`,
+    options: [
+      'Still fires',
+      'Does not fire — bubbling stopped',
+      'Fires twice',
+      'Throws error',
+    ],
+    answer: 1,
+    explanation:
+      'stopPropagation() prevents the event from bubbling to parent elements. Parent div click handler will not run. Use stopPropagation for isolated interactions; prefer stopImmediatePropagation to block same-element listeners too.',
+  },
+  {
+    id: 224,
+    category: 'browser',
+    concept: 'DOMContentLoaded vs load',
+    code: `// Which fires first?`,
+    options: [
+      'load — when all images/stylesheets finish',
+      'DOMContentLoaded — when HTML is parsed (before images)',
+      'They fire simultaneously',
+      'DOMContentLoaded fires after load',
+    ],
+    answer: 1,
+    explanation:
+      'DOMContentLoaded fires when HTML is fully parsed — scripts can run before images load. load fires when all resources (images, CSS) are complete. DOMContentLoaded is earlier.',
+  },
+  {
+    id: 225,
+    category: 'browser',
+    concept: 'JSON.stringify undefined',
+    code: `console.log(JSON.stringify({ a: 1, b: undefined, c: null }));`,
+    options: [
+      '{"a":1,"b":undefined,"c":null}',
+      '{"a":1,"c":null}',
+      '{"a":1,"b":null,"c":null}',
+      'undefined',
+    ],
+    answer: 1,
+    explanation:
+      'JSON.stringify omits keys with undefined values. null is included as null. Functions and symbols are also omitted. Important when serializing state for APIs or localStorage.',
+  },
+  {
+    id: 226,
+    category: 'browser',
+    concept: 'setTimeout minimum delay',
+    code: `console.log("start");
+setTimeout(() => console.log("timeout"), 0);
+console.log("end");`,
+    options: ['start timeout end', 'start end timeout', 'timeout start end', 'end start timeout'],
+    answer: 1,
+    explanation:
+      'setTimeout(fn, 0) does not run immediately — it queues a macrotask. Sync code runs first: start, end. Then timeout callback runs. Minimum delay is ~4ms in browsers even with 0.',
+  },
+  {
+    id: 227,
+    category: 'browser',
+    concept: 'Event delegation pattern',
+    code: `// One listener on <ul> instead of each <li>.
+// How does it identify which li was clicked?`,
+    options: [
+      'event.currentTarget',
+      'event.target (check if matches li)',
+      'event.bubbles only',
+      'Cannot be done',
+    ],
+    answer: 1,
+    explanation:
+      'Event delegation attaches one listener on parent. event.target identifies the actual clicked element. Check event.target.matches("li") to handle specific children. Efficient for dynamic lists.',
+  },
+  {
+    id: 228,
+    category: 'browser',
+    concept: 'Cookies vs localStorage',
+    code: `// Cookie data is automatically?`,
+    options: [
+      'Never sent to server',
+      'Sent with every HTTP request to matching domain',
+      'Stored only in memory',
+      'Limited to 10MB',
+    ],
+    answer: 1,
+    explanation:
+      'Cookies are sent with every HTTP request (Cookie header) — useful for auth sessions. localStorage stays client-side only, ~5MB limit. sessionStorage is per-tab. Choose based on server needs.',
+  },
+  {
+    id: 229,
+    category: 'browser',
+    concept: 'requestAnimationFrame',
+    code: `// requestAnimationFrame runs before?`,
+    options: [
+      'Any setTimeout',
+      'The next browser repaint (~60fps)',
+      'DOMContentLoaded',
+      'Microtasks',
+    ],
+    answer: 1,
+    explanation:
+      'requestAnimationFrame schedules a callback before the next repaint — ideal for smooth animations. Runs after microtasks, synced to display refresh rate. Better than setTimeout for visual updates.',
+  },
+
+  // More trending JavaScript
+  {
+    id: 230,
+    category: 'basics',
+    concept: 'typeof function',
+    code: `console.log(typeof function(){});`,
+    options: ['"object"', '"function"', '"undefined"', '"callable"'],
+    answer: 1,
+    explanation:
+      'Functions have their own typeof result: "function". This is a special case — functions are technically objects but typeof distinguishes them. Arrow functions also return "function".',
+  },
+  {
+    id: 231,
+    category: 'basics',
+    concept: 'parseInt radix trap',
+    code: `console.log(parseInt("08"));`,
+    options: ['8', '0', 'NaN', 'undefined'],
+    answer: 0,
+    explanation:
+      'Modern engines parse "08" as 8 (octal literal rule removed in ES5 strict). But parseInt("08", 8) returns NaN. Always pass radix 10: parseInt(str, 10) — classic interview caution.',
+  },
+  {
+    id: 232,
+    category: 'basics',
+    concept: 'Object.is vs ===',
+    code: `console.log(Object.is(NaN, NaN));
+console.log(Object.is(-0, +0));`,
+    options: ['true and true', 'true and false', 'false and true', 'false and false'],
+    answer: 1,
+    explanation:
+      'Object.is is like === but fixes two cases: Object.is(NaN, NaN) is true, and Object.is(-0, +0) is false. Used internally by React for state comparison and Map keys.',
+  },
+  {
+    id: 233,
+    category: 'async',
+    concept: 'Promise.all behavior',
+    code: `Promise.all([
+  Promise.resolve(1),
+  Promise.reject("err"),
+  Promise.resolve(3)
+]).catch(e => console.log(e));`,
+    options: ['1', '"err"', '[1, 3]', 'undefined'],
+    answer: 1,
+    explanation:
+      'Promise.all fails fast — if any promise rejects, the whole thing rejects immediately with that reason. Logs "err". Use Promise.allSettled when you need all results regardless of failures.',
+  },
+  {
+    id: 234,
+    category: 'async',
+    concept: 'Promise.allSettled',
+    code: `const results = await Promise.allSettled([
+  Promise.resolve(1),
+  Promise.reject("fail"),
+]);
+// results[1].status?`,
+    options: ['"resolved"', '"rejected"', 'undefined', 'throws'],
+    answer: 1,
+    explanation:
+      'Promise.allSettled never rejects — each result has status "fulfilled" or "rejected". results[1] is { status: "rejected", reason: "fail" }. Ideal for batch operations where partial failure is OK.',
+  },
+  {
+    id: 235,
+    category: 'async',
+    concept: 'Promise.race',
+    code: `Promise.race([
+  new Promise(r => setTimeout(() => r("slow"), 100)),
+  Promise.resolve("fast")
+]).then(console.log);`,
+    options: ['"slow"', '"fast"', 'undefined', 'throws error'],
+    answer: 1,
+    explanation:
+      'Promise.race resolves/rejects with the first settled promise. "fast" resolves immediately, "slow" takes 100ms. Output is "fast". Used for timeouts and competitive requests.',
+  },
+  {
+    id: 236,
+    category: 'async',
+    concept: 'async function error',
+    code: `async function foo() {
+  throw new Error("oops");
+}
+foo().catch(e => console.log(e.message));`,
+    options: ['"oops"', 'undefined', 'throws synchronously', 'Promise { pending }'],
+    answer: 0,
+    explanation:
+      'throw inside async function rejects the returned Promise. .catch() handles it and logs "oops". Async errors become Promise rejections — always use try/catch or .catch().',
+  },
+  {
+    id: 237,
+    category: 'objects',
+    concept: 'Object.assign shallow copy',
+    code: `const a = { x: 1, nested: { y: 2 } };
+const b = Object.assign({}, a);
+b.nested.y = 99;
+console.log(a.nested.y);`,
+    options: ['2', '99', 'undefined', 'throws error'],
+    answer: 1,
+    explanation:
+      'Object.assign does shallow copy. Top-level keys are copied, but nested objects share references. Mutating b.nested.y also changes a.nested.y. Use structuredClone() for deep copy.',
+  },
+  {
+    id: 238,
+    category: 'objects',
+    concept: 'structuredClone (deep copy)',
+    code: `const a = { nested: { val: 1 } };
+const b = structuredClone(a);
+b.nested.val = 99;
+console.log(a.nested.val);`,
+    options: ['1', '99', 'undefined', 'throws error'],
+    answer: 0,
+    explanation:
+      'structuredClone creates a deep copy — nested objects are fully duplicated. Changing b.nested.val does not affect a.nested.val (stays 1). Modern alternative to JSON.parse(JSON.stringify()).',
+  },
+  {
+    id: 239,
+    category: 'objects',
+    concept: 'for...in vs for...of',
+    code: `const arr = ["a", "b"];
+// for (const x in arr) console.log(x);
+// What does for...in log?`,
+    options: ['"a", "b"', '"0", "1"', 'undefined', 'throws error'],
+    answer: 1,
+    explanation:
+      'for...in iterates enumerable property KEYS (indices "0", "1" for arrays). for...of iterates VALUES ("a", "b"). Never use for...in on arrays — use for...of or forEach.',
+  },
+  {
+    id: 240,
+    category: 'objects',
+    concept: 'Class extends',
+    code: `class Animal {
+  speak() { return "sound"; }
+}
+class Dog extends Animal {
+  speak() { return "bark"; }
+}
+console.log(new Dog().speak());`,
+    options: ['"sound"', '"bark"', 'undefined', 'throws error'],
+    answer: 1,
+    explanation:
+      'extends sets up prototype inheritance. Dog overrides speak(). new Dog().speak() uses Dog\'s method — "bark". super.speak() would call Animal\'s version. ES6 class syntax over prototypes.',
+  },
+  {
+    id: 241,
+    category: 'this',
+    concept: 'new keyword binding',
+    code: `function Person(name) {
+  this.name = name;
+}
+const p = new Person("Alice");
+console.log(p.name);`,
+    options: ['"Alice"', 'undefined', 'null', 'throws error'],
+    answer: 0,
+    explanation:
+      'new creates an object, sets this to that object, runs the constructor, returns the object. this.name = "Alice" sets p.name. new is how this gets bound in constructor functions.',
+  },
+  {
+    id: 242,
+    category: 'this',
+    concept: 'apply() method',
+    code: `function sum(a, b) {
+  return this.base + a + b;
+}
+console.log(sum.apply({ base: 10 }, [1, 2]));`,
+    options: ['3', '13', '10', 'undefined'],
+    answer: 1,
+    explanation:
+      'apply() calls a function with this set to first arg and arguments as array. this.base = 10, a = 1, b = 2. Returns 10 + 1 + 2 = 13. call() is same but args listed individually.',
+  },
+  {
+    id: 243,
+    category: 'hoisting',
+    concept: 'Class hoisting (TDZ)',
+    code: `const p = new Person("Bob");
+class Person {
+  constructor(name) { this.name = name; }
+}`,
+    options: ['Works — logs "Bob"', 'undefined', 'throws ReferenceError', 'throws TypeError'],
+    answer: 2,
+    explanation:
+      'Classes are hoisted but in the Temporal Dead Zone like let/const. Cannot use Person before the class declaration. new Person() before class line throws ReferenceError.',
+  },
+  {
+    id: 244,
+    category: 'closures',
+    concept: 'Module pattern',
+    code: `const counter = (function () {
+  let count = 0;
+  return {
+    inc() { return ++count; },
+    get() { return count; }
+  };
+})();
+console.log(counter.inc(), counter.get());`,
+    options: ['0 and 0', '1 and 1', '1 and 0', 'undefined'],
+    answer: 1,
+    explanation:
+      'Module pattern uses IIFE + closure to create private state (count). Only inc() and get() are exposed. inc() returns 1, get() returns 1. count is inaccessible from outside — encapsulation before ES modules.',
   },
 ];
 
