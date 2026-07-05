@@ -1,0 +1,328 @@
+import { useState, useEffect, useCallback } from 'react';
+import { CATEGORIES, getQuestionsByCategory } from './data/questions';
+import { prepareQuiz } from './utils/shuffle';
+import './App.css';
+
+const TIMER_SECONDS = 30;
+
+function formatTime(seconds) {
+  const m = Math.floor(seconds / 60);
+  const s = seconds % 60;
+  return m > 0 ? `${m}:${String(s).padStart(2, '0')}` : `${s}s`;
+}
+
+function App() {
+  const [started, setStarted] = useState(false);
+  const [quizQuestions, setQuizQuestions] = useState([]);
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [selected, setSelected] = useState(null);
+  const [score, setScore] = useState(0);
+  const [answered, setAnswered] = useState(false);
+  const [finished, setFinished] = useState(false);
+  const [timeLeft, setTimeLeft] = useState(TIMER_SECONDS);
+  const [timedOut, setTimedOut] = useState(false);
+
+  const [category, setCategory] = useState('all');
+  const [shuffleQuestions, setShuffleQuestions] = useState(true);
+  const [shuffleOptions, setShuffleOptions] = useState(true);
+  const [timerEnabled, setTimerEnabled] = useState(true);
+
+  const [selectedCategory, setSelectedCategory] = useState('all');
+
+  const currentQuestion = quizQuestions[currentIndex];
+  const total = quizQuestions.length;
+
+  const handleTimeUp = useCallback(() => {
+    setTimedOut(true);
+    setAnswered(true);
+  }, []);
+
+  useEffect(() => {
+    if (!started || finished || answered || !timerEnabled) return;
+
+    if (timeLeft <= 0) {
+      handleTimeUp();
+      return;
+    }
+
+    const id = setInterval(() => {
+      setTimeLeft((t) => t - 1);
+    }, 1000);
+
+    return () => clearInterval(id);
+  }, [started, finished, answered, timerEnabled, timeLeft, handleTimeUp]);
+
+  const handleStart = () => {
+    const pool = getQuestionsByCategory(category);
+    const prepared = prepareQuiz(pool, { shuffleQuestions, shuffleOptions });
+    setQuizQuestions(prepared);
+    setSelectedCategory(category);
+    setCurrentIndex(0);
+    setSelected(null);
+    setScore(0);
+    setAnswered(false);
+    setFinished(false);
+    setTimedOut(false);
+    setTimeLeft(TIMER_SECONDS);
+    setStarted(true);
+  };
+
+  const handleSelect = (index) => {
+    if (answered) return;
+    setSelected(index);
+  };
+
+  const handleSubmit = () => {
+    if (selected === null || answered) return;
+
+    if (selected === currentQuestion.answer) setScore((s) => s + 1);
+    setAnswered(true);
+  };
+
+  const handleNext = () => {
+    if (currentIndex + 1 >= total) {
+      setFinished(true);
+      return;
+    }
+    setCurrentIndex((i) => i + 1);
+    setSelected(null);
+    setAnswered(false);
+    setTimedOut(false);
+    setTimeLeft(TIMER_SECONDS);
+  };
+
+  const handleRestart = () => {
+    setStarted(false);
+    setQuizQuestions([]);
+    setCurrentIndex(0);
+    setSelected(null);
+    setScore(0);
+    setAnswered(false);
+    setFinished(false);
+    setTimedOut(false);
+    setTimeLeft(TIMER_SECONDS);
+  };
+
+  const categoryCount = getQuestionsByCategory(category).length;
+
+  if (!started) {
+    return (
+      <div className="app">
+        <div className="card start-card">
+          <div className="logo">JS</div>
+          <h1>JavaScript Output Quiz</h1>
+          <p className="subtitle">
+            Predict what each snippet prints. Pick a category and customize your quiz.
+          </p>
+
+          <div className="setup-section">
+            <h2 className="setup-label">Choose Category</h2>
+            <div className="category-grid">
+              {Object.entries(CATEGORIES).map(([key, { label, description }]) => (
+                <button
+                  key={key}
+                  type="button"
+                  className={`category-btn ${category === key ? 'active' : ''}`}
+                  onClick={() => setCategory(key)}
+                >
+                  <span className="category-name">{label}</span>
+                  <span className="category-desc">{description}</span>
+                  <span className="category-count">
+                    {getQuestionsByCategory(key).length} questions
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="setup-section">
+            <h2 className="setup-label">Options</h2>
+            <div className="toggle-list">
+              <label className="toggle-item">
+                <input
+                  type="checkbox"
+                  checked={shuffleQuestions}
+                  onChange={(e) => setShuffleQuestions(e.target.checked)}
+                />
+                <span>Shuffle question order</span>
+              </label>
+              <label className="toggle-item">
+                <input
+                  type="checkbox"
+                  checked={shuffleOptions}
+                  onChange={(e) => setShuffleOptions(e.target.checked)}
+                />
+                <span>Shuffle answer options</span>
+              </label>
+              <label className="toggle-item">
+                <input
+                  type="checkbox"
+                  checked={timerEnabled}
+                  onChange={(e) => setTimerEnabled(e.target.checked)}
+                />
+                <span>Timer ({TIMER_SECONDS}s per question)</span>
+              </label>
+            </div>
+          </div>
+
+          <button
+            className="btn btn-primary"
+            onClick={handleStart}
+            disabled={categoryCount === 0}
+          >
+            Start Quiz ({categoryCount} questions)
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (finished) {
+    const percentage = Math.round((score / total) * 100);
+    const message =
+      percentage === 100
+        ? 'Perfect score!'
+        : percentage >= 70
+          ? 'Great job!'
+          : percentage >= 40
+            ? 'Keep practicing!'
+            : 'Review the basics and try again.';
+
+    return (
+      <div className="app">
+        <div className="card result-card">
+          <h1>Quiz Complete</h1>
+          <p className="result-category">{CATEGORIES[selectedCategory].label}</p>
+          <div className="score-circle">
+            <span className="score-value">{score}</span>
+            <span className="score-total">/ {total}</span>
+          </div>
+          <p className="percentage">{percentage}% correct</p>
+          <p className="result-message">{message}</p>
+          <button className="btn btn-primary" onClick={handleRestart}>
+            Try Again
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const isCorrect = !timedOut && selected === currentQuestion.answer;
+  const timerWarning = timerEnabled && timeLeft <= 10;
+
+  return (
+    <div className="app">
+      <header className="header">
+        <div className="header-top">
+          <h1>JS Output Quiz</h1>
+          <span className="category-badge">
+            {CATEGORIES[currentQuestion.category].label}
+          </span>
+        </div>
+        <div className="progress-info">
+          <span>
+            Question {currentIndex + 1} of {total}
+          </span>
+          <div className="header-badges">
+            {timerEnabled && (
+              <span className={`timer-badge ${timerWarning ? 'warning' : ''}`}>
+                {formatTime(timeLeft)}
+              </span>
+            )}
+            <span className="score-badge">Score: {score}</span>
+          </div>
+        </div>
+        <div className="progress-bar">
+          <div
+            className="progress-fill"
+            style={{ width: `${((currentIndex + 1) / total) * 100}%` }}
+          />
+        </div>
+        {timerEnabled && (
+          <div className="timer-bar">
+            <div
+              className={`timer-fill ${timerWarning ? 'warning' : ''}`}
+              style={{ width: `${(timeLeft / TIMER_SECONDS) * 100}%` }}
+            />
+          </div>
+        )}
+      </header>
+
+      <div className="card question-card">
+        <p className="question-label">What is the output?</p>
+        <pre className="code-block">
+          <code>{currentQuestion.code}</code>
+        </pre>
+
+        <div className="options">
+          {currentQuestion.options.map((option, index) => {
+            let className = 'option';
+            if (selected === index) className += ' selected';
+            if (answered) {
+              if (index === currentQuestion.answer) className += ' correct';
+              else if (selected === index) className += ' wrong';
+            }
+
+            return (
+              <button
+                key={index}
+                className={className}
+                onClick={() => handleSelect(index)}
+                disabled={answered}
+              >
+                <span className="option-letter">
+                  {String.fromCharCode(65 + index)}
+                </span>
+                <span className="option-text">{option}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {answered && (
+          <>
+            <div
+              className={`feedback ${timedOut ? 'wrong' : isCorrect ? 'correct' : 'wrong'}`}
+            >
+              {timedOut
+                ? "⏱ Time's up!"
+                : isCorrect
+                  ? '✓ Correct!'
+                  : '✗ Incorrect'}
+              {(!isCorrect || timedOut) && (
+                <span>
+                  {' '}
+                  — Answer:{' '}
+                  <strong>{currentQuestion.options[currentQuestion.answer]}</strong>
+                </span>
+              )}
+            </div>
+
+            <div className="explanation-box">
+              <span className="concept-tag">{currentQuestion.concept}</span>
+              <p className="explanation-text">{currentQuestion.explanation}</p>
+            </div>
+          </>
+        )}
+
+        <div className="actions">
+          {!answered ? (
+            <button
+              className="btn btn-primary"
+              onClick={handleSubmit}
+              disabled={selected === null}
+            >
+              Submit Answer
+            </button>
+          ) : (
+            <button className="btn btn-primary" onClick={handleNext}>
+              {currentIndex + 1 >= total ? 'See Results' : 'Next Question'}
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default App;
