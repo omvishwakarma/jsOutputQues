@@ -21,6 +21,7 @@ function App() {
   const [finished, setFinished] = useState(false);
   const [timeLeft, setTimeLeft] = useState(TIMER_SECONDS);
   const [timedOut, setTimedOut] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   const [category, setCategory] = useState('all');
   const [shuffleQuestions, setShuffleQuestions] = useState(true);
@@ -31,6 +32,28 @@ function App() {
 
   const currentQuestion = quizQuestions[currentIndex];
   const total = quizQuestions.length;
+
+  useEffect(() => {
+    setCopied(false);
+  }, [currentIndex]);
+
+  const handleCopyCode = async () => {
+    if (!currentQuestion) return;
+    try {
+      await navigator.clipboard.writeText(currentQuestion.code);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      const textarea = document.createElement('textarea');
+      textarea.value = currentQuestion.code;
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand('copy');
+      document.body.removeChild(textarea);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    }
+  };
 
   const handleTimeUp = useCallback(() => {
     setTimedOut(true);
@@ -250,9 +273,37 @@ function App() {
 
       <div className="card question-card">
         <p className="question-label">What is the output?</p>
-        <pre className="code-block">
-          <code>{currentQuestion.code}</code>
-        </pre>
+        <div className="code-block-wrapper">
+          <div className="code-block-header">
+            <span className="code-block-label">JavaScript</span>
+            <button
+              type="button"
+              className={`copy-btn ${copied ? 'copied' : ''}`}
+              onClick={handleCopyCode}
+              aria-label="Copy code"
+            >
+              {copied ? (
+                <>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                    <polyline points="20 6 9 17 4 12" />
+                  </svg>
+                  Copied!
+                </>
+              ) : (
+                <>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                    <rect x="9" y="9" width="13" height="13" rx="2" />
+                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                  </svg>
+                  Copy
+                </>
+              )}
+            </button>
+          </div>
+          <pre className="code-block">
+            <code>{currentQuestion.code}</code>
+          </pre>
+        </div>
 
         <div className="options">
           {currentQuestion.options.map((option, index) => {
