@@ -9,7 +9,51 @@ export const CATEGORIES = {
   react: { label: 'React', description: 'Hooks, rendering, JSX, lifecycle & batching' },
   arrays: { label: 'Arrays & Methods', description: 'map, filter, reduce, sort, iteration' },
   browser: { label: 'Browser & DOM', description: 'Events, storage, Web APIs, rendering' },
+  testSeries: {
+    label: '30 Q Test Series',
+    description: 'Mock test — 30 mixed questions from every category',
+  },
 };
+
+export const TEST_SERIES_KEY = 'testSeries';
+export const TEST_SERIES_SIZE = 30;
+
+export const TOPIC_CATEGORIES = Object.keys(CATEGORIES).filter(
+  (key) => key !== 'all' && key !== TEST_SERIES_KEY
+);
+
+function shuffleArray(array) {
+  const result = [...array];
+  for (let i = result.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [result[i], result[j]] = [result[j], result[i]];
+  }
+  return result;
+}
+
+export function buildTestSeries(size = TEST_SERIES_SIZE) {
+  const pools = TOPIC_CATEGORIES.map((cat) =>
+    shuffleArray(questions.filter((q) => q.category === cat))
+  );
+
+  const picked = [];
+  let round = 0;
+
+  while (picked.length < size) {
+    let added = false;
+    for (const pool of pools) {
+      if (picked.length >= size) break;
+      if (round < pool.length) {
+        picked.push(pool[round]);
+        added = true;
+      }
+    }
+    round++;
+    if (!added) break;
+  }
+
+  return shuffleArray(picked);
+}
 
 export const questions = [
   // Basics & Types
@@ -3453,5 +3497,6 @@ console.log(arr);`,
 
 export function getQuestionsByCategory(category) {
   if (category === 'all') return questions;
+  if (category === TEST_SERIES_KEY) return [];
   return questions.filter((q) => q.category === category);
 }

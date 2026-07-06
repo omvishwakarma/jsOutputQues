@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { CATEGORIES, getQuestionsByCategory, questions } from './data/questions';
+import { CATEGORIES, getQuestionsByCategory, questions, buildTestSeries, TEST_SERIES_KEY, TEST_SERIES_SIZE, TOPIC_CATEGORIES } from './data/questions';
 import { prepareQuiz } from './utils/shuffle';
 import { loadProgress, recordAttempt, getAttemptStats, clearProgress } from './utils/progress';
 import InstallPWA from './components/InstallPWA';
@@ -110,7 +110,11 @@ function App() {
   }, [started, finished, answered, timerEnabled, timeLeft, handleTimeUp]);
 
   const handleStart = (categoryKey) => {
-    const pool = getQuestionsByCategory(categoryKey);
+    const pool =
+      categoryKey === TEST_SERIES_KEY
+        ? buildTestSeries(TEST_SERIES_SIZE)
+        : getQuestionsByCategory(categoryKey);
+
     if (pool.length === 0) return;
 
     const prepared = prepareQuiz(pool, { shuffleQuestions, shuffleOptions });
@@ -212,10 +216,28 @@ function App() {
             </div>
           )}
 
+          <button
+            type="button"
+            className="test-series-card"
+            onClick={() => handleStart(TEST_SERIES_KEY)}
+          >
+            <div className="test-series-icon">30</div>
+            <div className="test-series-content">
+              <span className="test-series-title">30 Question Test Series</span>
+              <span className="test-series-desc">
+                Mock interview test — mixed questions from all {TOPIC_CATEGORIES.length} topics
+              </span>
+              <span className="test-series-meta">{TEST_SERIES_SIZE} questions · ~15 min</span>
+            </div>
+            <span className="test-series-arrow">→</span>
+          </button>
+
           <div className="setup-section">
             <h2 className="setup-label">Choose Category</h2>
             <div className="category-grid">
-              {Object.entries(CATEGORIES).map(([key, { label, description }]) => {
+              {Object.entries(CATEGORIES)
+                .filter(([key]) => key !== TEST_SERIES_KEY)
+                .map(([key, { label, description }]) => {
                 const categoryQuestions = getQuestionsByCategory(key);
                 const count = categoryQuestions.length;
                 const stats = getAttemptStats(
@@ -332,7 +354,9 @@ function App() {
           <h1>JS Output Quiz</h1>
           <div className="header-actions">
             <span className="category-badge">
-              {CATEGORIES[currentQuestion.category].label}
+              {selectedCategory === TEST_SERIES_KEY
+                ? CATEGORIES[TEST_SERIES_KEY].label
+                : CATEGORIES[currentQuestion.category].label}
             </span>
             <HomeButton onClick={handleRestart} />
           </div>
@@ -372,6 +396,9 @@ function App() {
       </header>
 
       <div className="card question-card">
+        {selectedCategory === TEST_SERIES_KEY && (
+          <span className="topic-tag">{CATEGORIES[currentQuestion.category].label}</span>
+        )}
         <p className="question-label">What is the output?</p>
         <div className="code-block-wrapper">
           <div className="code-block-header">
