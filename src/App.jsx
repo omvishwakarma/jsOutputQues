@@ -1,6 +1,7 @@
-import { useState, useEffect, useCallback } from 'react';
-import { CATEGORIES, getQuestionsByCategory } from './data/questions';
+import { useState, useEffect, useCallback, useRef } from 'react';
+import { CATEGORIES, getQuestionsByCategory, questions } from './data/questions';
 import { prepareQuiz } from './utils/shuffle';
+import { loadProgress, recordAttempt, getAttemptStats, clearProgress } from './utils/progress';
 import InstallPWA from './components/InstallPWA';
 import './App.css';
 
@@ -45,13 +46,24 @@ function App() {
   const [timerEnabled, setTimerEnabled] = useState(true);
 
   const [selectedCategory, setSelectedCategory] = useState('all');
+  const [progress, setProgress] = useState(loadProgress);
+  const savedQuestionRef = useRef(null);
 
   const currentQuestion = quizQuestions[currentIndex];
   const total = quizQuestions.length;
 
   useEffect(() => {
     setCopied(false);
+    savedQuestionRef.current = null;
   }, [currentIndex]);
+
+  const saveAttemptOnce = useCallback((correct, wasTimedOut = false) => {
+    if (!currentQuestion || savedQuestionRef.current === currentQuestion.id) return;
+    savedQuestionRef.current = currentQuestion.id;
+    setProgress((prev) =>
+      recordAttempt(prev, currentQuestion.id, { correct, timedOut: wasTimedOut })
+    );
+  }, [currentQuestion]);
 
   const handleCopyCode = async () => {
     if (!currentQuestion) return;
@@ -75,6 +87,12 @@ function App() {
     setTimedOut(true);
     setAnswered(true);
   }, []);
+
+  useEffect(() => {
+    if (timedOut && answered) {
+      saveAttemptOnce(false, true);
+    }
+  }, [timedOut, answered, saveAttemptOnce]);
 
   useEffect(() => {
     if (!started || finished || answered || !timerEnabled) return;
@@ -116,7 +134,9 @@ function App() {
   const handleSubmit = () => {
     if (selected === null || answered) return;
 
-    if (selected === currentQuestion.answer) setScore((s) => s + 1);
+    const correct = selected === currentQuestion.answer;
+    if (correct) setScore((s) => s + 1);
+    saveAttemptOnce(correct, false);
     setAnswered(true);
   };
 
@@ -142,7 +162,17 @@ function App() {
     setFinished(false);
     setTimedOut(false);
     setTimeLeft(TIMER_SECONDS);
+    savedQuestionRef.current = null;
   };
+
+  const handleClearProgress = () => {
+    setProgress(clearProgress());
+  };
+
+  const overallStats = getAttemptStats(
+    progress,
+    questions.map((q) => q.id)
+  );
 
   if (!started) {
     return (
@@ -156,11 +186,42 @@ function App() {
             Click a category to start. Adjust shuffle and timer options below first if you like.
           </p>
 
+          {overallStats.attempted > 0 && (
+            <div className="progress-summary">
+              <div className="progress-summary-stats">
+                <span className="progress-stat">
+                  <strong>{overallStats.attempted}</strong> / {overallStats.total} attempted
+                </span>
+                <span className="progress-stat correct">
+                  <strong>{overallStats.correct}</strong> correct
+                </span>
+              </div>
+              <div className="progress-summary-bar">
+                <div
+                  className="progress-summary-fill attempted"
+                  style={{ width: `${(overallStats.attempted / overallStats.total) * 100}%` }}
+                />
+                <div
+                  className="progress-summary-fill correct"
+                  style={{ width: `${(overallStats.correct / overallStats.total) * 100}%` }}
+                />
+              </div>
+              <button type="button" className="clear-progress-btn" onClick={handleClearProgress}>
+                Clear progress
+              </button>
+            </div>
+          )}
+
           <div className="setup-section">
             <h2 className="setup-label">Choose Category</h2>
             <div className="category-grid">
               {Object.entries(CATEGORIES).map(([key, { label, description }]) => {
-                const count = getQuestionsByCategory(key).length;
+                const categoryQuestions = getQuestionsByCategory(key);
+                const count = categoryQuestions.length;
+                const stats = getAttemptStats(
+                  progress,
+                  categoryQuestions.map((q) => q.id)
+                );
                 return (
                   <button
                     key={key}
@@ -171,7 +232,15 @@ function App() {
                   >
                     <span className="category-name">{label}</span>
                     <span className="category-desc">{description}</span>
-                    <span className="category-count">{count} questions</span>
+                    <span className="category-count">
+                      {count} questions
+                      {stats.attempted > 0 && (
+                        <span className="category-progress">
+                          {' '}· {stats.attempted} attempted
+                          {stats.correct > 0 && ` · ${stats.correct} correct`}
+                        </span>
+                      )}
+                    </span>
                   </button>
                 );
               })}
@@ -271,6 +340,11 @@ function App() {
         <div className="progress-info">
           <span>
             Question {currentIndex + 1} of {total}
+            {progress[String(currentQuestion.id)] && (
+              <span className="attempted-badge" title="Previously attempted">
+                · attempted {progress[String(currentQuestion.id)].attempts}x
+              </span>
+            )}
           </span>
           <div className="header-badges">
             {timerEnabled && (

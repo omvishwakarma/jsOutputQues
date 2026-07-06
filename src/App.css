@@ -283,6 +283,85 @@
   line-height: 1.6;
 }
 
+.progress-summary {
+  background: var(--code-bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1rem 1.25rem;
+  margin-bottom: 1.5rem;
+  text-align: left;
+}
+
+.progress-summary-stats {
+  display: flex;
+  gap: 1.25rem;
+  margin-bottom: 0.625rem;
+  font-size: 0.9rem;
+  color: var(--text);
+}
+
+.progress-stat strong {
+  color: var(--text-h);
+}
+
+.progress-stat.correct strong {
+  color: #16a34a;
+}
+
+.progress-summary-bar {
+  height: 8px;
+  background: var(--border);
+  border-radius: 999px;
+  overflow: hidden;
+  position: relative;
+  margin-bottom: 0.75rem;
+}
+
+.progress-summary-fill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.3s ease;
+}
+
+.progress-summary-fill.attempted {
+  background: var(--accent);
+  opacity: 0.35;
+  z-index: 1;
+}
+
+.progress-summary-fill.correct {
+  background: #22c55e;
+  z-index: 2;
+}
+
+.clear-progress-btn {
+  font-size: 0.8rem;
+  color: var(--text);
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.clear-progress-btn:hover {
+  color: var(--text-h);
+}
+
+.category-progress {
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.attempted-badge {
+  color: var(--accent);
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
 .question-label {
   font-size: 0.85rem;
   text-transform: uppercase;
