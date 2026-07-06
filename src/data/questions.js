@@ -2458,6 +2458,997 @@ console.log(counter.inc(), counter.get());`,
     explanation:
       'Module pattern uses IIFE + closure to create private state (count). Only inc() and get() are exposed. inc() returns 1, get() returns 1. count is inaccessible from outside — encapsulation before ES modules.',
   },
+
+  {
+    id: 300,
+    category: 'hoisting',
+    concept: 'var hoisting (two logs)',
+    code: `console.log(a);
+var a = 10;
+console.log(a);`,
+    options: ["undefined then 10","10 then 10","ReferenceError","null then 10"],
+    answer: 0,
+    explanation: 'var is hoisted and initialized as undefined. First log prints undefined. After assignment, second log prints 10.',
+  },
+  {
+    id: 301,
+    category: 'hoisting',
+    concept: 'const TDZ',
+    code: `console.log(a);
+
+const a = 20;`,
+    options: ["20","undefined","ReferenceError","null"],
+    answer: 2,
+    explanation: 'const is hoisted into the Temporal Dead Zone. Accessing a before const a = 20 throws ReferenceError — same TDZ behavior as let.',
+  },
+  {
+    id: 302,
+    category: 'hoisting',
+    concept: 'var shadowing in function',
+    code: `var x = 10;
+
+function test() {
+    var x = 20;
+    console.log(x);
+}
+
+test();
+
+console.log(x);`,
+    options: ["20 then 10","10 then 20","20 then 20","10 then 10"],
+    answer: 0,
+    explanation: 'Local var x = 20 shadows global x inside test(). test() logs 20. Global x remains 10.',
+  },
+  {
+    id: 303,
+    category: 'hoisting',
+    concept: 'var ignores block scope',
+    code: `{
+    var x = 10;
+}
+
+console.log(x);`,
+    options: ["10","undefined","ReferenceError","null"],
+    answer: 0,
+    explanation: 'var is function-scoped, not block-scoped. x declared inside { } leaks to outer scope. console.log(x) prints 10.',
+  },
+  {
+    id: 304,
+    category: 'objects',
+    concept: 'Object reference mutation',
+    code: `let obj1 = {
+    name: "John"
+};
+
+let obj2 = obj1;
+
+obj2.name = "Peter";
+
+console.log(obj1.name);`,
+    options: ["\"John\"","\"Peter\"","undefined","throws error"],
+    answer: 1,
+    explanation: 'obj2 = obj1 copies the reference. Both point to the same object. Mutating obj2.name changes obj1.name to "Peter".',
+  },
+  {
+    id: 305,
+    category: 'objects',
+    concept: 'Spread shallow copy (object)',
+    code: `let obj1 = {
+    name: "John"
+};
+
+let obj2 = {
+    ...obj1
+};
+
+obj2.name = "Peter";
+
+console.log(obj1.name);`,
+    options: ["\"John\"","\"Peter\"","undefined","throws error"],
+    answer: 0,
+    explanation: 'Spread creates a shallow copy at the top level. Changing obj2.name does not affect obj1.name — they are separate objects for top-level keys.',
+  },
+  {
+    id: 306,
+    category: 'objects',
+    concept: 'Nested spread shallow copy',
+    code: `let obj1 = {
+  user: {
+    name: "John"
+  }
+};
+
+let obj2 = { ...obj1 };
+
+obj2.user.name = "Peter";
+
+console.log(obj1.user.name);`,
+    options: ["\"John\"","\"Peter\"","undefined","throws error"],
+    answer: 1,
+    explanation: 'Spread is shallow — nested user object is shared by reference. Changing obj2.user.name also mutates obj1.user.name to "Peter".',
+  },
+  {
+    id: 307,
+    category: 'basics',
+    concept: 'NaN loose and strict equality',
+    code: `console.log(NaN == NaN);
+console.log(NaN === NaN);`,
+    options: ["true then true","false then false","true then false","false then true"],
+    answer: 1,
+    explanation: 'NaN is never equal to itself with == or ===. Both comparisons return false. Use Number.isNaN() to check for NaN.',
+  },
+  {
+    id: 308,
+    category: 'basics',
+    concept: 'Truthy and falsy values',
+    code: `console.log(Boolean([]));
+console.log(Boolean({}));
+console.log(Boolean(""));
+console.log(Boolean(0));
+console.log(Boolean(1));`,
+    options: ["all true","true true false false true","false false false false true","true false true false true"],
+    answer: 1,
+    explanation: 'Falsy: false, 0, "", null, undefined, NaN. [] and {} are truthy. Output: true, true, false, false, true.',
+  },
+  {
+    id: 309,
+    category: 'basics',
+    concept: 'String concatenation with +',
+    code: `console.log(1 + "2");
+console.log("1" + 2);
+console.log(1 + 2 + "3");
+console.log("1" + 2 + 3);`,
+    options: ["12, 12, 33, 123","3, 3, 33, 6","12, 12, 123, 123","3, 12, 33, 123"],
+    answer: 0,
+    explanation: 'If any operand is a string, + concatenates. 1+"2"="12", "1"+2="12", (1+2)+"3"="33", "1"+2+3="123" left-to-right.',
+  },
+  {
+    id: 310,
+    category: 'basics',
+    concept: 'parseInt() behavior',
+    code: `console.log(parseInt("10"));
+console.log(parseInt("10px"));
+console.log(parseInt("px10"));
+console.log(parseInt("10.5"));`,
+    options: ["10, 10, NaN, 10","10, NaN, NaN, 10","10, 10, NaN, 11","10, 10, 0, 10"],
+    answer: 0,
+    explanation: 'parseInt reads digits until invalid char. "10px"→10, "px10"→NaN, "10.5"→10 (stops at dot). Always pass radix 10 in production.',
+  },
+  {
+    id: 311,
+    category: 'basics',
+    concept: 'Boolean to number coercion',
+    code: `console.log(10 + true);
+console.log(10 + false);`,
+    options: ["11 and 10","10 and 10","true and false","NaN and 10"],
+    answer: 0,
+    explanation: 'In arithmetic, true coerces to 1 and false to 0. 10 + true = 11, 10 + false = 10.',
+  },
+  {
+    id: 312,
+    category: 'closures',
+    concept: 'var in loop (setTimeout 1-3)',
+    code: `for (var i = 1; i <= 3; i++) {
+    setTimeout(() => {
+        console.log(i);
+    }, 1000);
+}`,
+    options: ["1, 2, 3","4, 4, 4","3, 3, 3","undefined x3"],
+    answer: 1,
+    explanation: 'var is function-scoped — one shared i. Loop ends with i = 4. All three callbacks log 4.',
+  },
+  {
+    id: 313,
+    category: 'closures',
+    concept: 'let in loop (setTimeout 1-3)',
+    code: `for (let i = 1; i <= 3; i++) {
+    setTimeout(() => {
+        console.log(i);
+    }, 1000);
+}`,
+    options: ["1, 2, 3","4, 4, 4","3, 3, 3","0, 1, 2"],
+    answer: 0,
+    explanation: 'let creates a new binding per iteration. Each callback closes over its own i (1, 2, 3).',
+  },
+  {
+    id: 314,
+    category: 'closures',
+    concept: 'Closure with console.log',
+    code: `function outer() {
+    let count = 0;
+
+    return function () {
+        count++;
+        console.log(count);
+    };
+}
+
+const fn = outer();
+
+fn();
+fn();
+fn();`,
+    options: ["1, 2, 3","0, 1, 2","3, 3, 3","undefined"],
+    answer: 0,
+    explanation: 'Inner function closes over count. Each call increments and logs: 1, then 2, then 3.',
+  },
+  {
+    id: 315,
+    category: 'async',
+    concept: 'Nested Promise microtasks',
+    code: `console.log("A");
+
+Promise.resolve().then(() => {
+    console.log("B");
+
+    Promise.resolve().then(() => {
+        console.log("C");
+    });
+});
+
+console.log("D");`,
+    options: ["A B C D","A D B C","A D C B","A B D C"],
+    answer: 1,
+    explanation: 'Sync: A, D. First microtask: B, queues nested C. Drain microtasks: C. Order: A, D, B, C.',
+  },
+  {
+    id: 316,
+    category: 'async',
+    concept: 'Promise chain arithmetic',
+    code: `Promise.resolve(5)
+.then(value => value * 2)
+.then(value => value + 5)
+.then(console.log);`,
+    options: ["5","10","15","undefined"],
+    answer: 2,
+    explanation: '5 → *2 = 10 → +5 = 15. Each .then receives the return value of the previous handler.',
+  },
+  {
+    id: 317,
+    category: 'this',
+    concept: 'this in global scope (browser)',
+    code: `console.log(this);`,
+    options: ["Window object","undefined","null","globalThis only in Node"],
+    answer: 0,
+    explanation: 'In browser non-strict global scope, this refers to the window object. In ES modules, this is undefined at top level.',
+  },
+  {
+    id: 318,
+    category: 'this',
+    concept: 'Regular function inside method',
+    code: `const obj = {
+    name: "John",
+
+    show() {
+        function test() {
+            console.log(this.name);
+        }
+
+        test();
+    }
+};
+
+obj.show();`,
+    options: ["\"John\"","undefined","null","throws error"],
+    answer: 1,
+    explanation: 'test() is a regular function call — this is undefined in strict mode (modules). It does not inherit obj as this.',
+  },
+  {
+    id: 319,
+    category: 'this',
+    concept: 'Arrow function inside method',
+    code: `const obj = {
+    name: "John",
+
+    show() {
+        const test = () => {
+            console.log(this.name);
+        };
+
+        test();
+    }
+};
+
+obj.show();`,
+    options: ["\"John\"","undefined","null","throws error"],
+    answer: 0,
+    explanation: 'Arrow function inherits this from show(), where this is obj. test() logs obj.name = "John".',
+  },
+  {
+    id: 320,
+    category: 'this',
+    concept: 'apply() with arguments',
+    code: `const person = {
+    name: "Peter"
+};
+
+function greet(age, city) {
+    console.log(this.name, age, city);
+}
+
+greet.apply(person, [25, "Delhi"]);`,
+    options: ["Peter 25 Delhi","undefined 25 Delhi","\"Peter\" only","throws error"],
+    answer: 0,
+    explanation: 'apply() sets this to person and passes [25, "Delhi"] as arguments. Output: Peter 25 Delhi.',
+  },
+  {
+    id: 321,
+    category: 'this',
+    concept: 'Fix lost this with bind()',
+    code: `const user = {
+    name: "John",
+
+    greet() {
+        console.log(this.name);
+    }
+};
+
+const fn = user.greet.bind(user);
+
+fn();`,
+    options: ["\"John\"","undefined","null","throws error"],
+    answer: 0,
+    explanation: 'bind(user) permanently sets this to user. fn() logs "John" even when called without object context.',
+  },
+  {
+    id: 322,
+    category: 'objects',
+    concept: 'Constructor without new',
+    code: `function Person(name) {
+    this.name = name;
+}
+
+const p = Person("John");
+
+console.log(p);`,
+    options: ["{ name: \"John\" }","undefined","null","throws TypeError"],
+    answer: 1,
+    explanation: 'Without new, Person runs as a regular function and returns undefined (no explicit return). In sloppy mode this mutates global; p is still undefined.',
+  },
+  {
+    id: 323,
+    category: 'objects',
+    concept: 'Prototype property lookup',
+    code: `function Person() {}
+
+Person.prototype.age = 25;
+
+const p1 = new Person();
+
+console.log(p1.age);`,
+    options: ["25","undefined","null","throws error"],
+    answer: 0,
+    explanation: 'p1 has no own age property. JavaScript walks the prototype chain and finds Person.prototype.age = 25.',
+  },
+  {
+    id: 324,
+    category: 'objects',
+    concept: 'Prototype vs own property',
+    code: `function Person() {}
+
+Person.prototype.age = 25;
+
+const p1 = new Person();
+
+p1.age = 30;
+
+console.log(p1.age);
+console.log(Person.prototype.age);`,
+    options: ["30 and 25","25 and 25","30 and 30","25 and 30"],
+    answer: 0,
+    explanation: 'Own property p1.age = 30 shadows prototype. p1.age is 30; Person.prototype.age remains 25.',
+  },
+  {
+    id: 325,
+    category: 'objects',
+    concept: 'instanceof operator',
+    code: `function Person() {}
+
+const p = new Person();
+
+console.log(p instanceof Person);
+console.log(p instanceof Object);`,
+    options: ["true and true","true and false","false and true","false and false"],
+    answer: 0,
+    explanation: 'instanceof checks if constructor.prototype is in the object\'s prototype chain. p instanceof Person and Object are both true.',
+  },
+  {
+    id: 326,
+    category: 'objects',
+    concept: 'Object.create() inheritance',
+    code: `const person = {
+    city: "Delhi"
+};
+
+const user = Object.create(person);
+
+console.log(user.city);`,
+    options: ["\"Delhi\"","undefined","null","throws error"],
+    answer: 0,
+    explanation: 'Object.create(person) sets person as user\'s prototype. user.city is inherited — logs "Delhi".',
+  },
+  {
+    id: 327,
+    category: 'objects',
+    concept: 'Object.create() property override',
+    code: `const person = {
+    city: "Delhi"
+};
+
+const user = Object.create(person);
+
+user.city = "Mumbai";
+
+console.log(user.city);
+console.log(person.city);`,
+    options: ["Mumbai and Delhi","Mumbai and Mumbai","Delhi and Delhi","undefined and Delhi"],
+    answer: 0,
+    explanation: 'user.city = "Mumbai" creates an own property on user, shadowing inherited city. person.city stays "Delhi".',
+  },
+  {
+    id: 328,
+    category: 'objects',
+    concept: 'Class inheritance',
+    code: `class Animal {
+    speak() {
+        console.log("Animal");
+    }
+}
+
+class Dog extends Animal {}
+
+const d = new Dog();
+
+d.speak();`,
+    options: ["\"Animal\"","\"Dog\"","undefined","throws error"],
+    answer: 0,
+    explanation: 'Dog extends Animal and inherits speak(). d.speak() calls the parent method — logs "Animal".',
+  },
+  {
+    id: 329,
+    category: 'objects',
+    concept: 'Method overriding in classes',
+    code: `class Animal {
+    speak() {
+        console.log("Animal");
+    }
+}
+
+class Dog extends Animal {
+    speak() {
+        console.log("Dog");
+    }
+}
+
+new Dog().speak();`,
+    options: ["\"Animal\"","\"Dog\"","undefined","throws error"],
+    answer: 1,
+    explanation: 'Dog overrides speak(). new Dog().speak() uses the child method — logs "Dog".',
+  },
+  {
+    id: 330,
+    category: 'objects',
+    concept: 'super() in constructor',
+    code: `class Animal {
+    constructor(name) {
+        this.name = name;
+    }
+}
+
+class Dog extends Animal {
+    constructor(name) {
+        super(name);
+    }
+}
+
+const d = new Dog("Tom");
+
+console.log(d.name);`,
+    options: ["\"Tom\"","undefined","null","throws error"],
+    answer: 0,
+    explanation: 'super(name) calls Animal constructor, setting this.name = "Tom" on the Dog instance.',
+  },
+  {
+    id: 331,
+    category: 'objects',
+    concept: 'Missing super() in derived class',
+    code: `class Animal {
+    constructor(name) {
+        this.name = name;
+    }
+}
+
+class Dog extends Animal {
+    constructor(name) {
+        this.name = name;
+    }
+}
+
+new Dog("Tom");`,
+    options: ["works fine","ReferenceError","TypeError","SyntaxError"],
+    answer: 1,
+    explanation: 'Derived class must call super() before using this. Accessing this.name before super() throws ReferenceError.',
+  },
+  {
+    id: 332,
+    category: 'objects',
+    concept: 'Static methods',
+    code: `class Person {
+    static greet() {
+        console.log("Hello");
+    }
+}
+
+Person.greet();`,
+    options: ["\"Hello\"","undefined","throws TypeError","throws ReferenceError"],
+    answer: 0,
+    explanation: 'Static methods belong to the class, not instances. Person.greet() logs "Hello".',
+  },
+  {
+    id: 333,
+    category: 'objects',
+    concept: 'Static method on instance',
+    code: `class Person {
+    static greet() {
+        console.log("Hello");
+    }
+}
+
+const p = new Person();
+
+p.greet();`,
+    options: ["\"Hello\"","undefined","TypeError","ReferenceError"],
+    answer: 2,
+    explanation: 'Static methods are not on the instance prototype. p.greet is undefined — calling it throws TypeError.',
+  },
+  {
+    id: 334,
+    category: 'objects',
+    concept: 'Getter in class',
+    code: `class User {
+    constructor(name) {
+        this._name = name;
+    }
+
+    get name() {
+        return this._name;
+    }
+}
+
+const u = new User("John");
+
+console.log(u.name);`,
+    options: ["\"John\"","undefined","function","throws error"],
+    answer: 0,
+    explanation: 'get name() allows property-style access. u.name calls the getter and returns "John".',
+  },
+  {
+    id: 335,
+    category: 'objects',
+    concept: 'Setter in class',
+    code: `class User {
+    constructor(name) {
+        this._name = name;
+    }
+
+    set name(value) {
+        this._name = value;
+    }
+
+    get name() {
+        return this._name;
+    }
+}
+
+const u = new User("John");
+
+u.name = "Peter";
+
+console.log(u.name);`,
+    options: ["\"John\"","\"Peter\"","undefined","throws error"],
+    answer: 1,
+    explanation: 'Setter intercepts u.name = "Peter", updating _name. Getter returns "Peter".',
+  },
+  {
+    id: 336,
+    category: 'objects',
+    concept: 'Private fields (#)',
+    code: `class User {
+    #password = "1234";
+
+    show() {
+        console.log(this.#password);
+    }
+}
+
+const u = new User();
+
+u.show();`,
+    options: ["\"1234\"","undefined","TypeError","SyntaxError"],
+    answer: 0,
+    explanation: '#password is private — accessible only inside the class. u.show() logs "1234".',
+  },
+  {
+    id: 337,
+    category: 'objects',
+    concept: 'Private field outside access',
+    code: `class User {
+    #password = "1234";
+}
+
+const u = new User();
+
+console.log(u.#password);`,
+    options: ["\"1234\"","undefined","TypeError","SyntaxError"],
+    answer: 3,
+    explanation: 'Accessing #password outside the class body is a SyntaxError at parse time — private fields are class-scoped.',
+  },
+  {
+    id: 338,
+    category: 'objects',
+    concept: 'Array destructuring',
+    code: `const arr = [10, 20, 30];
+
+const [a, b, c] = arr;
+
+console.log(a, b, c);`,
+    options: ["10 20 30","30 20 10","undefined","throws error"],
+    answer: 0,
+    explanation: 'Array destructuring assigns by position: a=10, b=20, c=30.',
+  },
+  {
+    id: 339,
+    category: 'objects',
+    concept: 'Skipping in destructuring',
+    code: `const arr = [10, 20, 30, 40];
+
+const [a, , c] = arr;
+
+console.log(a, c);`,
+    options: ["10 30","10 20","20 40","10 40"],
+    answer: 0,
+    explanation: 'Empty slot skips the second element. a=10, c=30.',
+  },
+  {
+    id: 340,
+    category: 'objects',
+    concept: 'Default in array destructuring',
+    code: `const arr = [10];
+
+const [a, b = 100] = arr;
+
+console.log(a, b);`,
+    options: ["10 100","10 undefined","undefined 100","100 100"],
+    answer: 0,
+    explanation: 'b is undefined (no second element), so default 100 applies. Output: 10 100.',
+  },
+  {
+    id: 341,
+    category: 'objects',
+    concept: 'Object destructuring',
+    code: `const user = {
+    name: "John",
+    age: 25
+};
+
+const { name, age } = user;
+
+console.log(name, age);`,
+    options: ["John 25","\"John\" 25","undefined","throws error"],
+    answer: 0,
+    explanation: 'Object destructuring extracts properties by name. name="John", age=25.',
+  },
+  {
+    id: 342,
+    category: 'objects',
+    concept: 'Renaming in destructuring',
+    code: `const user = {
+    name: "John"
+};
+
+const { name: username } = user;
+
+console.log(username);`,
+    options: ["\"John\"","John","undefined","name"],
+    answer: 1,
+    explanation: 'name: username renames the extracted property. username is "John".',
+  },
+  {
+    id: 343,
+    category: 'objects',
+    concept: 'Rest in array destructuring',
+    code: `const arr = [1, 2, 3, 4, 5];
+
+const [a, ...rest] = arr;
+
+console.log(a);
+console.log(rest);`,
+    options: ["1 and [2,3,4,5]","1 and [1,2,3,4,5]","[1,2] and [3,4,5]","throws error"],
+    answer: 0,
+    explanation: 'a gets first element 1. ...rest collects remaining [2, 3, 4, 5].',
+  },
+  {
+    id: 344,
+    category: 'objects',
+    concept: 'Rest in object destructuring',
+    code: `const user = {
+    name: "John",
+    age: 25,
+    city: "Delhi"
+};
+
+const { name, ...details } = user;
+
+console.log(details);`,
+    options: ["{ age: 25, city: \"Delhi\" }","{ name: \"John\" }","undefined","throws error"],
+    answer: 0,
+    explanation: 'name is extracted; ...details collects remaining properties { age: 25, city: "Delhi" }.',
+  },
+  {
+    id: 345,
+    category: 'objects',
+    concept: 'Spread in array',
+    code: `const a = [1, 2];
+
+const b = [...a, 3, 4];
+
+console.log(b);`,
+    options: ["[1, 2, 3, 4]","[1, 2]","[3, 4, 1, 2]","throws error"],
+    answer: 0,
+    explanation: 'Spread expands a into individual elements, then 3 and 4 are appended. Result [1, 2, 3, 4].',
+  },
+  {
+    id: 346,
+    category: 'objects',
+    concept: 'Spread in object (override)',
+    code: `const obj1 = {
+    a: 1,
+    b: 2
+};
+
+const obj2 = {
+    ...obj1,
+    b: 20,
+    c: 30
+};
+
+console.log(obj2.b);`,
+    options: ["2","20","30","undefined"],
+    answer: 1,
+    explanation: 'Spread copies a and b from obj1, then b: 20 overwrites. obj2.b is 20 (last wins).',
+  },
+  {
+    id: 347,
+    category: 'objects',
+    concept: 'Default parameters',
+    code: `function sum(a = 10, b = 20) {
+    return a + b;
+}
+
+console.log(sum());
+console.log(sum(5));
+console.log(sum(5, 15));`,
+    options: ["30, 25, 20","30, 15, 20","20, 25, 20","NaN, 25, 20"],
+    answer: 0,
+    explanation: 'sum() uses defaults 10+20=30. sum(5) gives 5+20=25. sum(5,15)=20.',
+  },
+  {
+    id: 348,
+    category: 'objects',
+    concept: 'Default params: undefined vs null',
+    code: `function test(a = 10) {
+    console.log(a);
+}
+
+test(undefined);
+test(null);`,
+    options: ["10 then null","10 then 10","null then null","undefined then 10"],
+    answer: 0,
+    explanation: 'Defaults apply only for undefined. test(undefined) → 10. null is explicit, so test(null) → null.',
+  },
+  {
+    id: 349,
+    category: 'objects',
+    concept: 'Optional chaining on method',
+    code: `const user = {
+    greet() {
+        return "Hello";
+    }
+};
+
+console.log(user.greet?.());
+console.log(user.sayHi?.());`,
+    options: ["Hello and undefined","Hello and null","undefined and undefined","throws error"],
+    answer: 0,
+    explanation: '?.() calls greet if it exists ("Hello"). sayHi does not exist — returns undefined without throwing.',
+  },
+  {
+    id: 350,
+    category: 'basics',
+    concept: 'Nullish coalescing all cases',
+    code: `console.log(null ?? "Default");
+console.log(undefined ?? "Default");
+console.log(0 ?? "Default");
+console.log("" ?? "Default");`,
+    options: ["Default, Default, 0, \"\"","Default, Default, Default, Default","null, undefined, 0, \"\"","Default only once"],
+    answer: 0,
+    explanation: '?? only replaces null/undefined. 0 and "" are kept. Output: Default, Default, 0, "".',
+  },
+  {
+    id: 351,
+    category: 'basics',
+    concept: 'Logical OR all falsy cases',
+    code: `console.log(null || "Default");
+console.log(undefined || "Default");
+console.log(0 || "Default");
+console.log("" || "Default");
+console.log(false || "Default");`,
+    options: ["all \"Default\"","Default, Default, 0, \"\", false","mixed","none"],
+    answer: 0,
+    explanation: '|| returns first truthy value. All inputs are falsy, so each returns "Default".',
+  },
+  {
+    id: 352,
+    category: 'basics',
+    concept: 'Logical AND behavior',
+    code: `console.log(5 && 10);
+console.log(0 && 10);
+console.log(true && "Hello");
+console.log(false && "Hello");`,
+    options: ["10, 0, Hello, false","5, 0, true, false","true, false, Hello, false","10, 10, Hello, Hello"],
+    answer: 0,
+    explanation: '&& returns first falsy or last value. 5&&10→10, 0&&10→0, true&&"Hello"→"Hello", false&&"Hello"→false.',
+  },
+  {
+    id: 353,
+    category: 'basics',
+    concept: 'Short-circuit OR assignment',
+    code: `let a = 0;
+
+let b = a || 100;
+
+console.log(b);`,
+    options: ["0","100","undefined","NaN"],
+    answer: 1,
+    explanation: '0 is falsy, so a || 100 evaluates to 100.',
+  },
+  {
+    id: 354,
+    category: 'basics',
+    concept: 'Nullish assignment (??=)',
+    code: `let x = null;
+
+x ??= 100;
+
+console.log(x);`,
+    options: ["null","100","undefined","0"],
+    answer: 1,
+    explanation: '??= assigns only when value is null or undefined. x was null, becomes 100.',
+  },
+  {
+    id: 355,
+    category: 'basics',
+    concept: 'Logical OR assignment (||=)',
+    code: `let x = 0;
+
+x ||= 50;
+
+console.log(x);`,
+    options: ["0","50","undefined","false"],
+    answer: 1,
+    explanation: '||= assigns when current value is falsy. 0 is falsy, x becomes 50.',
+  },
+  {
+    id: 356,
+    category: 'basics',
+    concept: 'Logical AND assignment (&&=)',
+    code: `let x = 10;
+
+x &&= 20;
+
+console.log(x);
+
+let y = 0;
+
+y &&= 50;
+
+console.log(y);`,
+    options: ["20 and 0","10 and 50","20 and 50","10 and 0"],
+    answer: 0,
+    explanation: '&&= assigns only if current value is truthy. x=10 (truthy)→20. y=0 (falsy)→stays 0.',
+  },
+  {
+    id: 357,
+    category: 'arrays',
+    concept: 'map() does not mutate',
+    code: `const arr = [1, 2, 3];
+
+const result = arr.map(num => num * 2);
+
+console.log(result);
+console.log(arr);`,
+    options: ["[2,4,6] and [1,2,3]","[2,4,6] and [2,4,6]","[1,2,3] and [1,2,3]","undefined"],
+    answer: 0,
+    explanation: 'map returns new array [2,4,6]. Original arr unchanged [1,2,3].',
+  },
+  {
+    id: 358,
+    category: 'arrays',
+    concept: 'forEach() return value',
+    code: `const arr = [1, 2, 3];
+
+const result = arr.forEach(num => num * 2);
+
+console.log(result);`,
+    options: ["[2, 4, 6]","undefined","[1, 2, 3]","6"],
+    answer: 1,
+    explanation: 'forEach always returns undefined. Use map() when you need a new array.',
+  },
+  {
+    id: 359,
+    category: 'arrays',
+    concept: 'find() first match',
+    code: `const arr = [5, 10, 15, 20];
+
+const result = arr.find(num => num > 10);
+
+console.log(result);`,
+    options: ["15","[15]","2","20"],
+    answer: 0,
+    explanation: 'find returns first element where num > 10. That is 15 (not 20).',
+  },
+  {
+    id: 360,
+    category: 'arrays',
+    concept: 'findIndex()',
+    code: `const arr = [5, 10, 15, 20];
+
+const result = arr.findIndex(num => num > 10);
+
+console.log(result);`,
+    options: ["15","2","3","-1"],
+    answer: 1,
+    explanation: 'findIndex returns index of first match. 15 is at index 2.',
+  },
+  {
+    id: 361,
+    category: 'arrays',
+    concept: 'sort() lexicographic default',
+    code: `const arr = [100, 25, 5, 8];
+
+arr.sort();
+
+console.log(arr);`,
+    options: ["[5, 8, 25, 100]","[100, 25, 5, 8]","[8, 5, 25, 100]","[100, 8, 25, 5]"],
+    answer: 1,
+    explanation: 'Default sort compares as strings: "100" < "25" < "5" < "8". Order unchanged [100, 25, 5, 8].',
+  },
+  {
+    id: 362,
+    category: 'arrays',
+    concept: 'sort() numeric ascending',
+    code: `const arr = [100, 25, 5, 8];
+
+arr.sort((a, b) => a - b);
+
+console.log(arr);`,
+    options: ["[5, 8, 25, 100]","[100, 25, 5, 8]","[8, 5, 25, 100]","[100, 8, 25, 5]"],
+    answer: 0,
+    explanation: '(a, b) => a - b sorts numerically ascending: [5, 8, 25, 100].',
+  },
+  {
+    id: 363,
+    category: 'arrays',
+    concept: 'sort() numeric descending',
+    code: `const arr = [3, 1, 2];
+
+arr.sort((a, b) => b - a);
+
+console.log(arr);`,
+    options: ["[3, 2, 1]","[1, 2, 3]","[2, 1, 3]","[3, 1, 2]"],
+    answer: 0,
+    explanation: 'b - a sorts descending: 3, 2, 1.',
+  },
 ];
 
 export function getQuestionsByCategory(category) {
