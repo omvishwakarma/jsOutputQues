@@ -12,6 +12,22 @@ function formatTime(seconds) {
   return m > 0 ? `${m}:${String(s).padStart(2, '0')}` : `${s}s`;
 }
 
+function HomeButton({ onClick }) {
+  return (
+    <button
+      type="button"
+      className="home-btn"
+      onClick={onClick}
+      aria-label="Go to home"
+      title="Home"
+    >
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M3 9.5 12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1V9.5z" />
+      </svg>
+    </button>
+  );
+}
+
 function App() {
   const [started, setStarted] = useState(false);
   const [quizQuestions, setQuizQuestions] = useState([]);
@@ -24,7 +40,6 @@ function App() {
   const [timedOut, setTimedOut] = useState(false);
   const [copied, setCopied] = useState(false);
 
-  const [category, setCategory] = useState('all');
   const [shuffleQuestions, setShuffleQuestions] = useState(true);
   const [shuffleOptions, setShuffleOptions] = useState(true);
   const [timerEnabled, setTimerEnabled] = useState(true);
@@ -76,11 +91,13 @@ function App() {
     return () => clearInterval(id);
   }, [started, finished, answered, timerEnabled, timeLeft, handleTimeUp]);
 
-  const handleStart = () => {
-    const pool = getQuestionsByCategory(category);
+  const handleStart = (categoryKey) => {
+    const pool = getQuestionsByCategory(categoryKey);
+    if (pool.length === 0) return;
+
     const prepared = prepareQuiz(pool, { shuffleQuestions, shuffleOptions });
     setQuizQuestions(prepared);
-    setSelectedCategory(category);
+    setSelectedCategory(categoryKey);
     setCurrentIndex(0);
     setSelected(null);
     setScore(0);
@@ -127,8 +144,6 @@ function App() {
     setTimeLeft(TIMER_SECONDS);
   };
 
-  const categoryCount = getQuestionsByCategory(category).length;
-
   if (!started) {
     return (
       <>
@@ -138,26 +153,28 @@ function App() {
           <div className="logo">JS</div>
           <h1>JavaScript Output Quiz</h1>
           <p className="subtitle">
-            Predict what each snippet prints. Pick a category and customize your quiz.
+            Click a category to start. Adjust shuffle and timer options below first if you like.
           </p>
 
           <div className="setup-section">
             <h2 className="setup-label">Choose Category</h2>
             <div className="category-grid">
-              {Object.entries(CATEGORIES).map(([key, { label, description }]) => (
-                <button
-                  key={key}
-                  type="button"
-                  className={`category-btn ${category === key ? 'active' : ''}`}
-                  onClick={() => setCategory(key)}
-                >
-                  <span className="category-name">{label}</span>
-                  <span className="category-desc">{description}</span>
-                  <span className="category-count">
-                    {getQuestionsByCategory(key).length} questions
-                  </span>
-                </button>
-              ))}
+              {Object.entries(CATEGORIES).map(([key, { label, description }]) => {
+                const count = getQuestionsByCategory(key).length;
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    className="category-btn"
+                    onClick={() => handleStart(key)}
+                    disabled={count === 0}
+                  >
+                    <span className="category-name">{label}</span>
+                    <span className="category-desc">{description}</span>
+                    <span className="category-count">{count} questions</span>
+                  </button>
+                );
+              })}
             </div>
           </div>
 
@@ -190,14 +207,6 @@ function App() {
               </label>
             </div>
           </div>
-
-          <button
-            className="btn btn-primary"
-            onClick={handleStart}
-            disabled={categoryCount === 0}
-          >
-            Start Quiz ({categoryCount} questions)
-          </button>
         </div>
       </div>
       </>
@@ -219,8 +228,13 @@ function App() {
       <>
         <InstallPWA />
         <div className="app">
+        <header className="header header-minimal">
+          <div className="header-top">
+            <h1>Quiz Complete</h1>
+            <HomeButton onClick={handleRestart} />
+          </div>
+        </header>
         <div className="card result-card">
-          <h1>Quiz Complete</h1>
           <p className="result-category">{CATEGORIES[selectedCategory].label}</p>
           <div className="score-circle">
             <span className="score-value">{score}</span>
@@ -247,9 +261,12 @@ function App() {
       <header className="header">
         <div className="header-top">
           <h1>JS Output Quiz</h1>
-          <span className="category-badge">
-            {CATEGORIES[currentQuestion.category].label}
-          </span>
+          <div className="header-actions">
+            <span className="category-badge">
+              {CATEGORIES[currentQuestion.category].label}
+            </span>
+            <HomeButton onClick={handleRestart} />
+          </div>
         </div>
         <div className="progress-info">
           <span>

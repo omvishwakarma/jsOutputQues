@@ -95,8 +95,14 @@
   transition: border-color 0.15s, background 0.15s;
 }
 
-.category-btn:hover {
+.category-btn:hover:not(:disabled) {
   border-color: var(--accent-border);
+  background: var(--accent-bg);
+}
+
+.category-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 .category-btn.active {
@@ -155,6 +161,42 @@
 
 .header-top h1 {
   margin: 0;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.home-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--code-bg);
+  color: var(--text-h);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: border-color 0.15s, background 0.15s, color 0.15s;
+}
+
+.home-btn:hover {
+  border-color: var(--accent-border);
+  background: var(--accent-bg);
+  color: var(--accent);
+}
+
+.header-minimal {
+  margin-bottom: 1rem;
+}
+
+.header-minimal .header-top {
+  margin-bottom: 0;
 }
 
 .category-badge {
@@ -525,7 +567,11 @@
   }
 
   .header-top {
-    flex-direction: column;
-    align-items: flex-start;
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .header-actions {
+    flex-shrink: 0;
   }
 }
