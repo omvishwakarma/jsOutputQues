@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { CATEGORIES, getQuestionsByCategory } from './data/questions';
 import { prepareQuiz } from './utils/shuffle';
+import InstallPWA from './components/InstallPWA';
 import './App.css';
 
 const TIMER_SECONDS = 30;
@@ -130,7 +131,9 @@ function App() {
 
   if (!started) {
     return (
-      <div className="app">
+      <>
+        <InstallPWA />
+        <div className="app">
         <div className="card start-card">
           <div className="logo">JS</div>
           <h1>JavaScript Output Quiz</h1>
@@ -197,6 +200,7 @@ function App() {
           </button>
         </div>
       </div>
+      </>
     );
   }
 
@@ -212,7 +216,9 @@ function App() {
             : 'Review the basics and try again.';
 
     return (
-      <div className="app">
+      <>
+        <InstallPWA />
+        <div className="app">
         <div className="card result-card">
           <h1>Quiz Complete</h1>
           <p className="result-category">{CATEGORIES[selectedCategory].label}</p>
@@ -227,6 +233,7 @@ function App() {
           </button>
         </div>
       </div>
+      </>
     );
   }
 
@@ -234,7 +241,9 @@ function App() {
   const timerWarning = timerEnabled && timeLeft <= 10;
 
   return (
-    <div className="app">
+    <>
+      <InstallPWA />
+      <div className="app">
       <header className="header">
         <div className="header-top">
           <h1>JS Output Quiz</h1>
@@ -373,6 +382,7 @@ function App() {
         </div>
       </div>
     </div>
+    </>
   );
 }
 
