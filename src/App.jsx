@@ -1,7 +1,14 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { CATEGORIES, getQuestionsByCategory, questions, buildTestSeries, TEST_SERIES_KEY, TEST_SERIES_SIZE, TOPIC_CATEGORIES } from './data/questions';
 import { prepareQuiz } from './utils/shuffle';
-import { loadProgress, recordAttempt, getAttemptStats, clearProgress } from './utils/progress';
+import {
+  loadProgress,
+  recordAttempt,
+  getAttemptStats,
+  clearProgress,
+  wasAnsweredCorrectly,
+  getQuestionProgress,
+} from './utils/progress';
 import InstallPWA from './components/InstallPWA';
 import './App.css';
 
@@ -47,6 +54,7 @@ function App() {
 
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [progress, setProgress] = useState(loadProgress);
+  const [sessionAnswers, setSessionAnswers] = useState({});
   const savedQuestionRef = useRef(null);
 
   const currentQuestion = quizQuestions[currentIndex];
@@ -84,18 +92,27 @@ function App() {
   };
 
   const handleTimeUp = useCallback(() => {
+    if (!currentQuestion || savedQuestionRef.current === currentQuestion.id) return;
+    savedQuestionRef.current = currentQuestion.id;
+    setProgress((prev) =>
+      recordAttempt(prev, currentQuestion.id, { correct: false, timedOut: true })
+    );
+    setSessionAnswers((prev) => ({
+      ...prev,
+      [currentIndex]: {
+        selected: null,
+        answered: true,
+        timedOut: true,
+        scored: false,
+      },
+    }));
     setTimedOut(true);
     setAnswered(true);
-  }, []);
-
-  useEffect(() => {
-    if (timedOut && answered) {
-      saveAttemptOnce(false, true);
-    }
-  }, [timedOut, answered, saveAttemptOnce]);
+  }, [currentQuestion, currentIndex]);
 
   useEffect(() => {
     if (!started || finished || answered || !timerEnabled) return;
+    if (currentQuestion && wasAnsweredCorrectly(progress, currentQuestion.id)) return;
 
     if (timeLeft <= 0) {
       handleTimeUp();
@@ -107,7 +124,27 @@ function App() {
     }, 1000);
 
     return () => clearInterval(id);
-  }, [started, finished, answered, timerEnabled, timeLeft, handleTimeUp]);
+  }, [started, finished, answered, timerEnabled, timeLeft, handleTimeUp, currentQuestion, progress]);
+
+  const applyQuestionState = (index, questionList = quizQuestions) => {
+    const question = questionList[index];
+    const saved = sessionAnswers[index];
+
+    if (saved) {
+      setSelected(saved.selected);
+      setAnswered(saved.answered);
+      setTimedOut(saved.timedOut);
+    } else if (question && wasAnsweredCorrectly(progress, question.id)) {
+      setSelected(question.answer);
+      setAnswered(false);
+      setTimedOut(false);
+    } else {
+      setSelected(null);
+      setAnswered(false);
+      setTimedOut(false);
+    }
+    setTimeLeft(TIMER_SECONDS);
+  };
 
   const handleStart = (categoryKey) => {
     const pool =
@@ -121,13 +158,22 @@ function App() {
     setQuizQuestions(prepared);
     setSelectedCategory(categoryKey);
     setCurrentIndex(0);
-    setSelected(null);
     setScore(0);
-    setAnswered(false);
     setFinished(false);
-    setTimedOut(false);
-    setTimeLeft(TIMER_SECONDS);
+    setSessionAnswers({});
     setStarted(true);
+
+    const first = prepared[0];
+    if (first && wasAnsweredCorrectly(progress, first.id)) {
+      setSelected(first.answer);
+      setAnswered(false);
+      setTimedOut(false);
+    } else {
+      setSelected(null);
+      setAnswered(false);
+      setTimedOut(false);
+    }
+    setTimeLeft(TIMER_SECONDS);
   };
 
   const handleSelect = (index) => {
@@ -142,6 +188,21 @@ function App() {
     if (correct) setScore((s) => s + 1);
     saveAttemptOnce(correct, false);
     setAnswered(true);
+    setSessionAnswers((prev) => ({
+      ...prev,
+      [currentIndex]: {
+        selected,
+        answered: true,
+        timedOut: false,
+        scored: correct,
+      },
+    }));
+  };
+
+  const goToIndex = (index) => {
+    if (index < 0 || index >= total) return;
+    setCurrentIndex(index);
+    applyQuestionState(index);
   };
 
   const handleNext = () => {
@@ -149,10 +210,56 @@ function App() {
       setFinished(true);
       return;
     }
-    setCurrentIndex((i) => i + 1);
-    setSelected(null);
-    setAnswered(false);
+    goToIndex(currentIndex + 1);
+  };
+
+  const handlePrevious = () => {
+    if (currentIndex <= 0) return;
+    goToIndex(currentIndex - 1);
+  };
+
+  const handleSkip = () => {
+    if (answered || !wasAnsweredCorrectly(progress, currentQuestion.id)) return;
+
+    const correctIndex = currentQuestion.answer;
+    setScore((s) => s + 1);
+    setSelected(correctIndex);
+    setAnswered(true);
     setTimedOut(false);
+    setSessionAnswers((prev) => ({
+      ...prev,
+      [currentIndex]: {
+        selected: correctIndex,
+        answered: true,
+        timedOut: false,
+        scored: true,
+        skipped: true,
+      },
+    }));
+
+    if (currentIndex + 1 >= total) {
+      setFinished(true);
+      return;
+    }
+
+    const nextIndex = currentIndex + 1;
+    const nextQuestion = quizQuestions[nextIndex];
+    const nextSaved = sessionAnswers[nextIndex];
+    setCurrentIndex(nextIndex);
+
+    if (nextSaved) {
+      setSelected(nextSaved.selected);
+      setAnswered(nextSaved.answered);
+      setTimedOut(nextSaved.timedOut);
+    } else if (nextQuestion && wasAnsweredCorrectly(progress, nextQuestion.id)) {
+      setSelected(nextQuestion.answer);
+      setAnswered(false);
+      setTimedOut(false);
+    } else {
+      setSelected(null);
+      setAnswered(false);
+      setTimedOut(false);
+    }
     setTimeLeft(TIMER_SECONDS);
   };
 
@@ -167,6 +274,7 @@ function App() {
     setTimedOut(false);
     setTimeLeft(TIMER_SECONDS);
     savedQuestionRef.current = null;
+    setSessionAnswers({});
   };
 
   const handleClearProgress = () => {
@@ -259,7 +367,11 @@ function App() {
                       {stats.attempted > 0 && (
                         <span className="category-progress">
                           {' '}· {stats.attempted} attempted
-                          {stats.correct > 0 && ` · ${stats.correct} correct`}
+                          {stats.correct > 0 && (
+                            <span className="category-correct">
+                              {' '}· {stats.correct} correct
+                            </span>
+                          )}
                         </span>
                       )}
                     </span>
@@ -344,6 +456,11 @@ function App() {
 
   const isCorrect = !timedOut && selected === currentQuestion.answer;
   const timerWarning = timerEnabled && timeLeft <= 10;
+  const questionProgress = getQuestionProgress(progress, currentQuestion.id);
+  const previouslyCorrect = wasAnsweredCorrectly(progress, currentQuestion.id);
+  const canSkip = previouslyCorrect && !answered;
+  const sessionEntry = sessionAnswers[currentIndex];
+  const wasSkipped = Boolean(sessionEntry?.skipped);
 
   return (
     <>
@@ -364,17 +481,29 @@ function App() {
         <div className="progress-info">
           <span>
             Question {currentIndex + 1} of {total}
-            {progress[String(currentQuestion.id)] && (
-              <span className="attempted-badge" title="Previously attempted">
-                · attempted {progress[String(currentQuestion.id)].attempts}x
+            {questionProgress && (
+              <span
+                className={`attempted-badge ${previouslyCorrect ? 'was-correct' : ''}`}
+                title={
+                  previouslyCorrect
+                    ? 'You answered this correctly before — remembered in local storage'
+                    : 'Previously attempted'
+                }
+              >
+                {previouslyCorrect
+                  ? ' · ✓ answered correctly before'
+                  : ` · attempted ${questionProgress.attempts}x`}
               </span>
             )}
           </span>
           <div className="header-badges">
-            {timerEnabled && (
+            {timerEnabled && !canSkip && (
               <span className={`timer-badge ${timerWarning ? 'warning' : ''}`}>
                 {formatTime(timeLeft)}
               </span>
+            )}
+            {canSkip && (
+              <span className="timer-badge known">Known</span>
             )}
             <span className="score-badge">Score: {score}</span>
           </div>
@@ -385,7 +514,7 @@ function App() {
             style={{ width: `${((currentIndex + 1) / total) * 100}%` }}
           />
         </div>
-        {timerEnabled && (
+        {timerEnabled && !canSkip && (
           <div className="timer-bar">
             <div
               className={`timer-fill ${timerWarning ? 'warning' : ''}`}
@@ -436,6 +565,9 @@ function App() {
           {currentQuestion.options.map((option, index) => {
             let className = 'option';
             if (selected === index) className += ' selected';
+            if (canSkip && index === currentQuestion.answer) {
+              className += ' known-correct';
+            }
             if (answered) {
               if (index === currentQuestion.answer) className += ' correct';
               else if (selected === index) className += ' wrong';
@@ -457,6 +589,12 @@ function App() {
           })}
         </div>
 
+        {canSkip && (
+          <div className="known-banner">
+            You answered this correctly before. Correct option is preselected — skip or submit again.
+          </div>
+        )}
+
         {answered && (
           <>
             <div
@@ -464,10 +602,12 @@ function App() {
             >
               {timedOut
                 ? "⏱ Time's up!"
-                : isCorrect
-                  ? '✓ Correct!'
-                  : '✗ Incorrect'}
-              {(!isCorrect || timedOut) && (
+                : wasSkipped
+                  ? '↷ Skipped (known correct)'
+                  : isCorrect
+                    ? '✓ Correct!'
+                    : '✗ Incorrect'}
+              {(!isCorrect || timedOut) && !wasSkipped && (
                 <span>
                   {' '}
                   — Answer:{' '}
@@ -479,24 +619,44 @@ function App() {
             <div className="explanation-box">
               <span className="concept-tag">{currentQuestion.concept}</span>
               <p className="explanation-text">{currentQuestion.explanation}</p>
+              {isCorrect && !timedOut && !wasSkipped && (
+                <p className="remembered-note">
+                  ✓ Saved as correct — this progress is remembered on this device.
+                </p>
+              )}
             </div>
           </>
         )}
 
         <div className="actions">
-          {!answered ? (
-            <button
-              className="btn btn-primary"
-              onClick={handleSubmit}
-              disabled={selected === null}
-            >
-              Submit Answer
-            </button>
-          ) : (
-            <button className="btn btn-primary" onClick={handleNext}>
-              {currentIndex + 1 >= total ? 'See Results' : 'Next Question'}
-            </button>
-          )}
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={handlePrevious}
+            disabled={currentIndex === 0}
+          >
+            ← Previous
+          </button>
+          <div className="actions-right">
+            {canSkip && (
+              <button type="button" className="btn btn-skip" onClick={handleSkip}>
+                Skip Question →
+              </button>
+            )}
+            {!answered ? (
+              <button
+                className="btn btn-primary"
+                onClick={handleSubmit}
+                disabled={selected === null}
+              >
+                Submit Answer
+              </button>
+            ) : (
+              <button className="btn btn-primary" onClick={handleNext}>
+                {currentIndex + 1 >= total ? 'See Results' : 'Next Question →'}
+              </button>
+            )}
+          </div>
         </div>
       </div>
     </div>

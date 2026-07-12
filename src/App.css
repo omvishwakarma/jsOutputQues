@@ -232,6 +232,11 @@
   color: #ef4444;
 }
 
+.timer-badge.known {
+  background: rgba(34, 197, 94, 0.15);
+  color: #16a34a;
+}
+
 .timer-bar {
   height: 4px;
   background: var(--border);
@@ -359,6 +364,22 @@
 .attempted-badge {
   color: var(--accent);
   font-size: 0.85rem;
+  font-weight: 500;
+}
+
+.attempted-badge.was-correct {
+  color: #16a34a;
+}
+
+.category-correct {
+  color: #16a34a;
+  font-weight: 600;
+}
+
+.remembered-note {
+  margin: 0.75rem 0 0;
+  font-size: 0.85rem;
+  color: #16a34a;
   font-weight: 500;
 }
 
@@ -557,6 +578,16 @@
   background: var(--accent-bg);
 }
 
+.option.known-correct {
+  border-color: rgba(34, 197, 94, 0.55);
+  background: rgba(34, 197, 94, 0.08);
+}
+
+.option.known-correct.selected {
+  border-color: #22c55e;
+  background: rgba(34, 197, 94, 0.12);
+}
+
 .option.correct {
   border-color: #22c55e;
   background: rgba(34, 197, 94, 0.1);
@@ -646,7 +677,38 @@
 
 .actions {
   display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.actions-right {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
   justify-content: flex-end;
+}
+
+.known-banner {
+  padding: 0.75rem 1rem;
+  border-radius: 8px;
+  margin-bottom: 1rem;
+  font-size: 0.9rem;
+  font-weight: 500;
+  background: rgba(34, 197, 94, 0.1);
+  color: #16a34a;
+  text-align: left;
+}
+
+.btn-skip {
+  background: transparent;
+  color: #16a34a;
+  border: 1px solid rgba(34, 197, 94, 0.45);
+}
+
+.btn-skip:hover:not(:disabled) {
+  background: rgba(34, 197, 94, 0.12);
 }
 
 .btn {
@@ -675,6 +737,18 @@
 
 .btn-primary:hover:not(:disabled) {
   opacity: 0.9;
+}
+
+.btn-secondary {
+  background: var(--code-bg);
+  color: var(--text-h);
+  border: 1px solid var(--border);
+}
+
+.btn-secondary:hover:not(:disabled) {
+  border-color: var(--accent-border);
+  background: var(--accent-bg);
+  color: var(--accent);
 }
 
 .score-circle {

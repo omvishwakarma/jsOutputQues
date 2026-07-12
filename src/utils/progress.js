@@ -3,7 +3,9 @@ const STORAGE_KEY = 'js-quiz-progress';
 export function loadProgress() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? JSON.parse(raw) : {};
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return typeof parsed === 'object' && parsed !== null ? parsed : {};
   } catch {
     return {};
   }
@@ -19,21 +21,42 @@ export function saveProgress(progress) {
 
 export function recordAttempt(progress, questionId, { correct, timedOut = false }) {
   const id = String(questionId);
-  const existing = progress[id] || { attempts: 0, correct: false };
+  const existing = progress[id] || {
+    attempts: 0,
+    correct: false,
+    correctCount: 0,
+  };
+
+  // Once correct, always stay correct — never overwrite with a later wrong answer
+  const everCorrect = Boolean(existing.correct) || Boolean(correct);
 
   const updated = {
     ...progress,
     [id]: {
-      attempts: existing.attempts + 1,
-      correct: existing.correct || correct,
-      lastCorrect: correct,
-      timedOut: timedOut && !correct,
+      attempts: (existing.attempts || 0) + 1,
+      correct: everCorrect,
+      correctCount: (existing.correctCount || 0) + (correct ? 1 : 0),
+      lastCorrect: Boolean(correct),
+      timedOut: Boolean(timedOut) && !correct,
       lastAttempted: new Date().toISOString(),
+      ...(everCorrect && !existing.firstCorrectAt
+        ? { firstCorrectAt: new Date().toISOString() }
+        : existing.firstCorrectAt
+          ? { firstCorrectAt: existing.firstCorrectAt }
+          : {}),
     },
   };
 
   saveProgress(updated);
   return updated;
+}
+
+export function wasAnsweredCorrectly(progress, questionId) {
+  return Boolean(progress[String(questionId)]?.correct);
+}
+
+export function getQuestionProgress(progress, questionId) {
+  return progress[String(questionId)] || null;
 }
 
 export function getAttemptStats(progress, questionIds) {
